@@ -1,0 +1,6 @@
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-localization-file: eco_localizations.dart
+output-class: EcoLocalizations
+nullable-getter: false
+untranslated-messages-file: build/untranslated-messages.json

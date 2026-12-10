@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:intl/intl.dart';
 
-import '../../core/theme.dart';
+import '../../core/design_system/components.dart';
+import '../../core/design_system/shell.dart';
+import '../../core/design_system/tokens.dart';
+import '../../l10n/eco_localizations.dart';
+import '../design_showcase/design_showcase.dart';
 import '../../data/simulation/simulation_controller.dart';
 import '../../data/simulation/simulation_scenario.dart';
 import '../../domain/machine_models.dart';
@@ -22,32 +28,60 @@ class _DashboardState extends State<Dashboard> {
   MachineSnapshot get snapshot => demo.snapshot;
   SubsystemState stage(int i) => snapshot.subsystems[Subsystem.values[i]]!;
   bool active(int i) => stage(i).state == OperatingState.active;
-  String status(int i) => simulationLabel(stage(i).reasonCode!, widget.ar);
+  String status(int i) => simulationLabel(stage(i).reasonCode!, strings);
   String get bufferId => snapshot.subsystems[Subsystem.buffer]!.batchId!;
   String? get reactorId => snapshot.subsystems[Subsystem.reactor]!.batchId;
   BatchRecord? batch(String? id) =>
       snapshot.batches.where((batch) => batch.id == id).firstOrNull;
   SensorSample? sample(String id) =>
       snapshot.samples.where((sample) => sample.sensorId == id).firstOrNull;
-  String batchLabel(String? id) => id == null ? '—' : '#$id';
-  String grams(double? value) =>
-      value == null ? '—' : '${value.toStringAsFixed(0)} g';
-  String clock(DateTime time) =>
-      time.toUtc().toIso8601String().substring(11, 19);
-  String reading(SensorSample? data) {
-    final value = data?.value;
-    if (value == null) return tr('Unavailable', 'غير متاح');
-    final unit = switch (data!.unit) {
-      SensorUnit.celsius => '°C',
-      SensorUnit.percent => '%',
-      SensorUnit.partsPerMillion => 'ppm',
-      SensorUnit.grams => 'g',
-      SensorUnit.ph => 'pH',
-    };
-    return '${value.toStringAsFixed(1)} $unit';
+  String batchLabel(String? id) {
+    if (id == null) return strings.noValue;
+    final digits = NumberFormat.decimalPattern(strings.localeName);
+    final localizedId = id.replaceAllMapped(
+      RegExp(r'[0-9]'),
+      (match) => digits.format(int.parse(match[0]!)),
+    );
+    return strings.batchIdentifier(localizedId);
   }
 
-  String tr(String en, String ar) => widget.ar ? ar : en;
+  String number(double value, int digits) => NumberFormat.decimalPatternDigits(
+    locale: strings.localeName,
+    decimalDigits: digits,
+  ).format(value);
+
+  String grams(double? value) => value == null
+      ? strings.noValue
+      : strings.formattedReading(number(value, 0), strings.unitGrams);
+
+  String clock(DateTime time) =>
+      DateFormat.yMMMd(strings.localeName).add_jms().format(time.toLocal());
+
+  String reading(SensorSample? data) {
+    final value = data?.value;
+    if (value == null) return strings.unavailable;
+    return strings.formattedReading(number(value, 1), sensorUnit(data!.unit));
+  }
+
+  String sensorUnit(SensorUnit unit) => switch (unit) {
+    SensorUnit.celsius => strings.unitCelsius,
+    SensorUnit.percent => strings.unitPercent,
+    SensorUnit.partsPerMillion => strings.unitPpm,
+    SensorUnit.grams => strings.unitGrams,
+    SensorUnit.ph => strings.unitPh,
+  };
+
+  EcoStatus stageStatus(OperatingState state) => switch (state) {
+    OperatingState.active => EcoStatus.active,
+    OperatingState.completed => EcoStatus.completed,
+    OperatingState.waiting => EcoStatus.waiting,
+    OperatingState.idle => EcoStatus.idle,
+    OperatingState.blocked => EcoStatus.interlocked,
+    OperatingState.fault => EcoStatus.fault,
+    OperatingState.unavailable => EcoStatus.unavailable,
+  };
+
+  EcoLocalizations get strings => EcoLocalizations.of(context);
   final icons = [
     Icons.camera_alt_outlined,
     Icons.content_cut,
@@ -58,13 +92,13 @@ class _DashboardState extends State<Dashboard> {
     Icons.eco_outlined,
   ];
   List<String> get names => [
-    tr('AI & conveyor', 'الكاميرا والناقل'),
-    tr('Cutting press', 'المكبس'),
-    tr('Buffer', 'البفر'),
-    tr('Sawdust dosing', 'إضافة النشارة'),
-    tr('Batch transfer', 'نقل الدفعة'),
-    tr('Reactor', 'الرياكتور'),
-    tr('Output', 'المخرجات'),
+    strings.aiConveyor,
+    strings.cuttingPress,
+    strings.buffer,
+    strings.sawdustDosing,
+    strings.batchTransfer,
+    strings.reactor,
+    strings.output,
   ];
 
   @override
@@ -73,28 +107,51 @@ class _DashboardState extends State<Dashboard> {
     super.dispose();
   }
 
-  Widget panel(Widget child) => Card(
-    elevation: 0,
-    color: Colors.white,
-    child: Padding(padding: const EdgeInsets.all(16), child: child),
-  );
-  Widget metric(String name, String value) => panel(
-    Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(name),
-        const SizedBox(height: 8),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 23,
-            fontWeight: FontWeight.bold,
-            color: green,
-          ),
+  Widget panel(Widget child) => EcoCard(child: child);
+
+  Widget sensorCard(String id, String label) {
+    final readingSample = sample(id);
+    final hasValue = readingSample?.value != null;
+    final telemetry = snapshot.telemetry;
+    final source = readingSample?.quality == SampleQuality.simulated
+        ? strings.simulatedReading
+        : strings.measuredReading;
+    return EcoSensorCard(
+      title: label,
+      icon: switch (readingSample?.kind) {
+        SensorKind.temperature => Icons.device_thermostat,
+        SensorKind.moisture => Icons.water_drop_outlined,
+        SensorKind.weight => Icons.scale_outlined,
+        SensorKind.oxygen => Icons.air,
+        SensorKind.ammonia => Icons.science_outlined,
+        _ => Icons.sensors,
+      },
+      value: hasValue ? number(readingSample!.value!, 1) : null,
+      unit: hasValue ? sensorUnit(readingSample!.unit) : null,
+      status: switch (telemetry) {
+        TelemetryStatus.stale => EcoStatusChip(
+          status: EcoStatus.stale,
+          label: strings.staleTelemetry,
         ),
-      ],
-    ),
-  );
+        TelemetryStatus.disconnected => EcoStatusChip(
+          status: EcoStatus.disconnected,
+          label: strings.deviceDisconnected,
+        ),
+        TelemetryStatus.live when !hasValue => EcoStatusChip(
+          status: EcoStatus.unavailable,
+          label: sensorReading(id),
+        ),
+        TelemetryStatus.live => EcoStatusChip(
+          status: readingSample?.quality == SampleQuality.simulated
+              ? EcoStatus.simulated
+              : EcoStatus.live,
+          label: source,
+        ),
+      },
+      detail: telemetry == TelemetryStatus.live || !hasValue ? null : source,
+    );
+  }
+
   Widget pair(String a, String b) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 6),
     child: Row(
@@ -113,57 +170,45 @@ class _DashboardState extends State<Dashboard> {
   List<List<String>> details(int i) {
     final record = batch(stage(i).batchId);
     return [
-      [tr('Batch', 'الدفعة'), batchLabel(record?.id)],
-      [tr('Updated', 'آخر تحديث'), clock(stage(i).updatedAt)],
+      [strings.batch, batchLabel(record?.id)],
+      [strings.updated, clock(stage(i).updatedAt)],
       ...switch (Subsystem.values[i]) {
         Subsystem.intake => [
           [
-            tr('Conveyor', 'الناقل'),
+            strings.conveyor,
             switch (snapshot.conveyor) {
-              ConveyorDirection.stopped => tr('Stopped', 'متوقف'),
-              ConveyorDirection.forward => tr('Forward', 'إلى الأمام'),
-              ConveyorDirection.reverse => tr('Reverse', 'إلى الخلف'),
+              ConveyorDirection.stopped => strings.stopped,
+              ConveyorDirection.forward => strings.forward,
+              ConveyorDirection.reverse => strings.reverse,
             },
           ],
           [
-            tr('Latest classification', 'آخر تصنيف'),
+            strings.latestClassification,
             switch (snapshot.classification) {
-              WasteClassification.organic => tr('Organic', 'عضوي'),
-              WasteClassification.nonOrganic => tr('Non-organic', 'غير عضوي'),
-              null => '—',
+              WasteClassification.organic => strings.organic,
+              WasteClassification.nonOrganic => strings.nonOrganic,
+              null => strings.noValue,
             },
           ],
         ],
         Subsystem.buffer => [
-          [
-            tr('Organic weight', 'الوزن العضوي'),
-            reading(sample('buffer-weight')),
-          ],
-          [tr('Capacity', 'السعة'), grams(snapshot.bufferCapacityGrams)],
+          [strings.organicWeight, reading(sample('buffer-weight'))],
+          [strings.capacity, grams(snapshot.bufferCapacityGrams)],
         ],
         Subsystem.dosing => [
-          [
-            tr('Stable organic weight', 'الوزن العضوي المستقر'),
-            grams(record?.organicGrams),
-          ],
-          [
-            tr('Target sawdust', 'هدف النشارة'),
-            grams(record?.sawdustTargetGrams),
-          ],
-          [
-            tr('Actual sawdust', 'النشارة المضافة'),
-            grams(record?.sawdustGrams),
-          ],
+          [strings.stableOrganicWeight, grams(record?.organicGrams)],
+          [strings.targetSawdust, grams(record?.sawdustTargetGrams)],
+          [strings.actualSawdust, grams(record?.sawdustGrams)],
         ],
         Subsystem.reactor => [
           for (final (id, label) in sensorLabels)
             if (id != 'buffer-weight') [label, sensorReading(id)],
           if (!snapshot.capabilities.oxygenInstalled)
-            ['O₂', tr('Not installed', 'غير مركّب')],
+            [strings.oxygenSymbol, strings.notInstalled],
         ],
         Subsystem.output => [
-          [tr('Maturity', 'النضج'), maturity(record)],
-          [tr('Output weight', 'وزن المخرجات'), grams(record?.outputGrams)],
+          [strings.maturity, maturity(record)],
+          [strings.outputWeight, grams(record?.outputGrams)],
         ],
         _ => <List<String>>[],
       },
@@ -171,77 +216,77 @@ class _DashboardState extends State<Dashboard> {
   }
 
   String maturity(BatchRecord? record) => record == null
-      ? '—'
+      ? strings.noValue
       : record.maturity == MaturityStatus.verified
-      ? tr('Verified (simulated)', 'مؤكد (محاكاة)')
-      : tr('Unverified', 'غير مؤكد');
+      ? strings.verifiedSimulated
+      : strings.unverified;
 
   List<(String, String)> get sensorLabels => [
-    ('temperature-1', tr('Temperature probe 1', 'مجس الحرارة ١')),
-    ('temperature-2', tr('Temperature probe 2', 'مجس الحرارة ٢')),
-    ('moisture', tr('Moisture', 'الرطوبة')),
-    if (snapshot.capabilities.oxygenInstalled) ('oxygen', 'O₂'),
-    ('ammonia', 'NH₃'),
-    ('reactor-weight', tr('Reactor weight', 'وزن المفاعل')),
-    ('buffer-weight', tr('Buffer weight', 'وزن المخزن')),
+    ('temperature-1', strings.temperatureProbe1),
+    ('temperature-2', strings.temperatureProbe2),
+    ('moisture', strings.moisture),
+    if (snapshot.capabilities.oxygenInstalled) ('oxygen', strings.oxygenSymbol),
+    ('ammonia', strings.ammoniaSymbol),
+    ('reactor-weight', strings.reactorWeight),
+    ('buffer-weight', strings.bufferWeight),
   ];
 
   String sensorReading(String id) {
     final current = sample(id);
     if (id == 'oxygen' && current?.value == null) {
-      return tr('Unavailable (installed)', 'غير متاح (مركّب)');
+      return strings.unavailableInstalled;
     }
     return reading(current);
   }
 
   String actuatorLabel(ActuatorKind kind) => switch (kind) {
-    ActuatorKind.mixer => tr('Mixer', 'الخلاط'),
-    ActuatorKind.heater => tr('Heating pads', 'وسادات التسخين'),
-    ActuatorKind.waterPump => tr('Water sprayer', 'مرش المياه'),
-    ActuatorKind.ventilationFan => tr('Ventilation fan', 'مروحة التهوية'),
+    ActuatorKind.mixer => strings.mixer,
+    ActuatorKind.heater => strings.heatingPads,
+    ActuatorKind.waterPump => strings.waterSprayer,
+    ActuatorKind.ventilationFan => strings.ventilationFan,
   };
 
   String demandLabel(ControlDemand demand) {
     final reason = switch (demand.reason) {
-      ControlReason.periodicMixing => tr('Periodic mixing', 'الخلط الدوري'),
-      ControlReason.periodicAeration => tr(
-        'Periodic aeration',
-        'التهوية الدورية',
-      ),
-      ControlReason.lowTemperature => tr('Low temperature', 'حرارة منخفضة'),
-      ControlReason.lowMoisture => tr('Low moisture', 'رطوبة منخفضة'),
-      ControlReason.highTemperature => tr('High temperature', 'حرارة مرتفعة'),
-      ControlReason.highAmmonia => tr('High ammonia', 'أمونيا مرتفعة'),
-      ControlReason.lowOxygen => tr('Low oxygen', 'أكسجين منخفض'),
+      ControlReason.periodicMixing => strings.periodicMixing,
+      ControlReason.periodicAeration => strings.periodicAeration,
+      ControlReason.lowTemperature => strings.lowTemperature,
+      ControlReason.lowMoisture => strings.lowMoisture,
+      ControlReason.highTemperature => strings.highTemperature,
+      ControlReason.highAmmonia => strings.highAmmonia,
+      ControlReason.lowOxygen => strings.lowOxygen,
     };
     return demand.reading == null
         ? reason
-        : '$reason · ${reading(demand.reading)} / ${tr('Limit', 'الحد')} ${demand.threshold}';
+        : strings.labelValue(
+            reason,
+            '${reading(demand.reading)} / ${strings.limit} ${number(demand.threshold!, 1)}',
+          );
   }
 
   String position(ActuatorPosition? value) => switch (value) {
-    ActuatorPosition.on => tr('On', 'تشغيل'),
-    ActuatorPosition.off => tr('Off', 'إيقاف'),
-    ActuatorPosition.open => tr('Open', 'مفتوح'),
-    ActuatorPosition.closed => tr('Closed', 'مغلق'),
-    null => '—',
+    ActuatorPosition.on => strings.on,
+    ActuatorPosition.off => strings.off,
+    ActuatorPosition.open => strings.open,
+    ActuatorPosition.closed => strings.closed,
+    null => strings.noValue,
   };
 
-  void showStage(int i) => showModalBottomSheet(
-    context: context,
-    showDragHandle: true,
-    builder: (_) => ListenableBuilder(
+  void showStage(int i) => EcoDetailSheet.show<void>(
+    context,
+    (_) => ListenableBuilder(
       listenable: demo,
-      builder: (context, _) => SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+      builder: (context, _) => EcoDetailSheet(
+        title: names[i],
         child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(names[i], style: Theme.of(context).textTheme.headlineSmall),
-            Text(status(i)),
-            const Divider(),
-            ...details(i).map((d) => pair(d[0], d[1])),
+            EcoStatusChip(
+              status: stageStatus(stage(i).state),
+              label: status(i),
+            ),
+            const SizedBox(height: EcoSpace.xs),
+            ...details(i).map((detail) => pair(detail[0], detail[1])),
           ],
         ),
       ),
@@ -252,7 +297,7 @@ class _DashboardState extends State<Dashboard> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          tr('Machine overview', 'مخطط الجهاز'),
+          strings.machineOverview,
           style: Theme.of(context).textTheme.titleLarge,
         ),
         const SizedBox(height: 12),
@@ -267,6 +312,18 @@ class _DashboardState extends State<Dashboard> {
                       List.generate(7, active),
                       snapshot.observedAt.second,
                       conveyor: snapshot.conveyor,
+                      labels: [
+                        strings.conveyorLabel,
+                        strings.pressLabel,
+                        strings.buffer,
+                        strings.sawdustLabel,
+                        strings.reactor,
+                        strings.output,
+                      ],
+                      textDirection: Directionality.of(context),
+                      fontFamily: Theme.of(
+                        context,
+                      ).textTheme.bodyMedium?.fontFamily,
                       mixerOn: snapshot.actuators.any(
                         (actuator) =>
                             actuator.kind == ActuatorKind.mixer &&
@@ -316,48 +373,25 @@ class _DashboardState extends State<Dashboard> {
         Wrap(
           spacing: 14,
           children: [
-            Text(
-              '● ${tr('Active', 'نشط')}',
-              style: const TextStyle(color: green),
-            ),
-            Text(
-              '● ${tr('Waiting / idle', 'انتظار')}',
-              style: const TextStyle(color: Colors.grey),
-            ),
+            EcoStatusChip(status: EcoStatus.active, label: strings.active),
+            EcoStatusChip(status: EcoStatus.idle, label: strings.waitingIdle),
           ],
         ),
-        Text(
-          tr(
-            'Tap a machine component for details',
-            'اضغطي على أي جزء لعرض التفاصيل',
-          ),
-        ),
+        Text(strings.tapAMachineComponentForDetails),
       ],
     ),
   );
   String chartSensor = 'temperature-1';
 
   String criterionLabel(ReadinessCriterion criterion) => switch (criterion) {
-    ReadinessCriterion.processingComplete => tr(
-      'Processing complete',
-      'اكتمال المعالجة',
-    ),
-    ReadinessCriterion.verificationEvidence => tr(
-      'Verification evidence',
-      'أدلة التحقق',
-    ),
-    ReadinessCriterion.sensorsAvailable => tr(
-      'Sensors available',
-      'المستشعرات متاحة',
-    ),
-    ReadinessCriterion.temperature => tr('Temperature', 'الحرارة'),
-    ReadinessCriterion.moisture => tr('Moisture', 'الرطوبة'),
-    ReadinessCriterion.oxygen => tr('Oxygen', 'الأكسجين'),
-    ReadinessCriterion.ammonia => tr('Ammonia', 'الأمونيا'),
-    ReadinessCriterion.actuatorsStopped => tr(
-      'Actuators stopped',
-      'المشغلات متوقفة',
-    ),
+    ReadinessCriterion.processingComplete => strings.processingComplete,
+    ReadinessCriterion.verificationEvidence => strings.verificationEvidence,
+    ReadinessCriterion.sensorsAvailable => strings.sensorsAvailable,
+    ReadinessCriterion.temperature => strings.temperature,
+    ReadinessCriterion.moisture => strings.moisture,
+    ReadinessCriterion.oxygen => strings.oxygen,
+    ReadinessCriterion.ammonia => strings.ammonia,
+    ReadinessCriterion.actuatorsStopped => strings.actuatorsStopped,
   };
 
   Widget trend() {
@@ -376,30 +410,30 @@ class _DashboardState extends State<Dashboard> {
               (current == null || sample.batchId == current.batchId),
         )
         .toList();
-    return panel(
-      Column(
+    return EcoChartContainer(
+      controls: DropdownButton<String>(
+        value: selected,
+        isExpanded: true,
+        items: [
+          for (final (id, label) in sensorLabels)
+            DropdownMenuItem(value: id, child: Text(label)),
+        ],
+        onChanged: (value) => setState(() => chartSensor = value!),
+      ),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DropdownButton<String>(
-            value: selected,
-            isExpanded: true,
-            items: [
-              for (final (id, label) in sensorLabels)
-                DropdownMenuItem(value: id, child: Text(label)),
-            ],
-            onChanged: (value) => setState(() => chartSensor = value!),
-          ),
           if (series.any((sample) => sample.value != null)) ...[
-            SizedBox(
-              height: 130,
-              child: CustomPaint(painter: TrendPainter(series)),
+            Semantics(
+              label: strings.chartAccessibility,
+              child: SizedBox(
+                height: 130,
+                child: CustomPaint(painter: TrendPainter(series)),
+              ),
             ),
-            pair(
-              '${clock(series.first.observedAt)} UTC',
-              '${clock(series.last.observedAt)} UTC',
-            ),
+            pair(clock(series.first.observedAt), clock(series.last.observedAt)),
           ] else
-            Text(tr('No readings available', 'لا توجد قراءات متاحة')),
+            Text(strings.noReadingsAvailable),
         ],
       ),
     );
@@ -409,27 +443,60 @@ class _DashboardState extends State<Dashboard> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Text(
-        '${tr('Reactor · Batch', 'الرياكتور · الدفعة')} ${batchLabel(reactorId)}',
+        strings.labelValue(strings.reactorBatch2, batchLabel(reactorId)),
         style: Theme.of(context).textTheme.headlineSmall,
       ),
-      for (final (id, label) in sensorLabels)
-        panel(pair(label, sensorReading(id))),
-      if (!snapshot.capabilities.oxygenInstalled)
-        panel(pair('O₂', tr('Not installed', 'غير مركّب'))),
+      EcoGrid(
+        maxColumns: 2,
+        children: [
+          for (final (id, label) in sensorLabels) sensorCard(id, label),
+          if (!snapshot.capabilities.oxygenInstalled)
+            EcoSensorCard(
+              title: strings.oxygenSymbol,
+              icon: Icons.air,
+              status: EcoStatusChip(
+                status: EcoStatus.notInstalled,
+                label: strings.notInstalled,
+              ),
+            ),
+        ],
+      ),
       trend(),
       panel(
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(tr('Composting controls', 'التحكم في التسميد')),
-            for (final actuator in snapshot.actuators) ...[
-              pair(
-                actuatorLabel(actuator.kind),
-                '${position(actuator.commanded)} / ${position(actuator.confirmed)}',
+            Text(strings.compostingControls),
+            for (final actuator in snapshot.actuators)
+              EcoActuatorCard(
+                title: actuatorLabel(actuator.kind),
+                icon: switch (actuator.kind) {
+                  ActuatorKind.mixer => Icons.rotate_right,
+                  ActuatorKind.heater => Icons.local_fire_department_outlined,
+                  ActuatorKind.waterPump => Icons.water_drop_outlined,
+                  ActuatorKind.ventilationFan => Icons.air,
+                },
+                statuses: [
+                  if (actuator.confirmed == ActuatorPosition.on)
+                    EcoStatusChip(status: EcoStatus.on, label: strings.on),
+                  if (actuator.confirmed == ActuatorPosition.off)
+                    EcoStatusChip(status: EcoStatus.off, label: strings.off),
+                  if (actuator.commanded != actuator.confirmed)
+                    EcoStatusChip(
+                      status: EcoStatus.waiting,
+                      label: strings.pendingConfirmation,
+                    ),
+                ],
+                requested: strings.labelValue(
+                  strings.requestedState,
+                  position(actuator.commanded),
+                ),
+                confirmed: strings.labelValue(
+                  strings.confirmedState,
+                  position(actuator.confirmed),
+                ),
+                reasons: actuator.demands.map(demandLabel).toList(),
               ),
-              for (final demand in actuator.demands) Text(demandLabel(demand)),
-            ],
-            Text(tr('Requested / confirmed', 'مطلوب / مؤكد')),
             for (final event
                 in snapshot.events.reversed
                     .where(
@@ -440,13 +507,16 @@ class _DashboardState extends State<Dashboard> {
                     .take(5))
               ListTile(
                 title: Text(
-                  '${actuatorLabel(event.actuator!.kind)} · ${commandLabel(event.result!, widget.ar)}',
+                  '${actuatorLabel(event.actuator!.kind)} · ${commandLabel(event.result!, strings)}',
                 ),
                 subtitle: Text(
                   [
-                    simulationLabel(event.reasonCode!, widget.ar),
+                    simulationLabel(event.reasonCode!, strings),
                     ...event.actuator!.demands.map(demandLabel),
-                    '${clock(event.startedAt)} – ${clock(event.endedAt!)}',
+                    strings.timeRange(
+                      clock(event.startedAt),
+                      clock(event.endedAt!),
+                    ),
                   ].join('\n'),
                 ),
                 trailing: Text(position(event.actuator!.confirmed)),
@@ -457,14 +527,14 @@ class _DashboardState extends State<Dashboard> {
       panel(
         Column(
           children: [
-            Text(tr('Readiness assessment', 'تقييم الجاهزية')),
-            pair(tr('Maturity', 'النضج'), maturity(batch(reactorId))),
-            pair(tr('Output', 'المخرجات'), status(Subsystem.output.index)),
+            Text(strings.readinessAssessment),
+            pair(strings.maturity, maturity(batch(reactorId))),
+            pair(strings.output, status(Subsystem.output.index)),
             for (final entry in snapshot.readiness.entries)
               pair(criterionLabel(entry.key), switch (entry.value) {
-                CriterionStatus.met => tr('Met', 'مستوفى'),
-                CriterionStatus.unmet => tr('Pending', 'غير مستوفى'),
-                CriterionStatus.notMeasured => tr('Not measured', 'غير مقاس'),
+                CriterionStatus.met => strings.met,
+                CriterionStatus.unmet => strings.pending,
+                CriterionStatus.notMeasured => strings.notMeasured,
               }),
           ],
         ),
@@ -484,66 +554,96 @@ class _DashboardState extends State<Dashboard> {
                 backgroundColor: active(i)
                     ? const Color(0xffdceedd)
                     : Colors.grey.shade200,
-                child: Icon(icons[i], color: green),
+                child: Icon(icons[i], color: EcoColors.forest),
               ),
               title: Text(names[i]),
-              subtitle: Text(status(i)),
+              subtitle: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: EcoStatusChip(
+                  status: stageStatus(stage(i).state),
+                  label: status(i),
+                ),
+              ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => showStage(i),
             ),
           ),
+          if (i == Subsystem.dosing.index)
+            if (dosingProgress() case final progress?) progress,
           if (i < 6) const Icon(Icons.arrow_downward, color: Colors.grey),
         ],
       ),
     ),
   );
+  Widget? dosingProgress() {
+    final record = batch(bufferId);
+    final target = record?.sawdustTargetGrams;
+    final actual = record?.sawdustGrams;
+    if (target == null || target <= 0 || actual == null) return null;
+
+    final progress = (actual / target).clamp(0.0, 1.0);
+    return EcoProgressCard(
+      title: strings.sawdustDosing,
+      value: progress,
+      valueLabel: NumberFormat.percentPattern(
+        strings.localeName,
+      ).format(progress),
+      detail: strings.labelValue(
+        strings.sawdustTargetActual,
+        '${grams(target)} / ${grams(actual)}',
+      ),
+    );
+  }
+
   Widget home() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
+      EcoSectionHeader(title: strings.home, subtitle: strings.tagline),
+      EcoGrid(
+        maxColumns: 2,
+        children: [
+          EcoBatchCard(
+            title: strings.bufferBatch,
+            identifier: batchLabel(bufferId),
+            status: EcoStatusChip(
+              status: stageStatus(stage(2).state),
+              label: status(2),
+            ),
+            detail: strings.labelValue(
+              strings.organicWeight,
+              grams(batch(bufferId)?.organicGrams),
+            ),
+          ),
+          EcoBatchCard(
+            title: strings.reactorBatch2,
+            identifier: batchLabel(reactorId),
+            status: EcoStatusChip(
+              status: stageStatus(stage(5).state),
+              label: status(5),
+            ),
+            detail: batch(reactorId) == null
+                ? null
+                : strings.labelValue(
+                    strings.organicWeight,
+                    grams(batch(reactorId)?.organicGrams),
+                  ),
+          ),
+          sensorCard('buffer-weight', strings.organicWaste),
+          sensorCard('temperature-1', strings.temperature),
+        ],
+      ),
       twin(),
-      Row(
-        children: [
-          Expanded(
-            child: metric(
-              tr('Buffer batch', 'دفعة البفر'),
-              batchLabel(bufferId),
-            ),
-          ),
-          Expanded(
-            child: metric(
-              tr('Reactor batch', 'دفعة الرياكتور'),
-              batchLabel(reactorId),
-            ),
-          ),
-        ],
-      ),
-      Row(
-        children: [
-          Expanded(
-            child: metric(
-              tr('Organic waste', 'المواد العضوية'),
-              reading(sample('buffer-weight')),
-            ),
-          ),
-          Expanded(
-            child: metric(
-              tr('Temperature', 'الحرارة'),
-              reading(sample('temperature-1')),
-            ),
-          ),
-        ],
-      ),
       panel(
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              tr('Currently happening', 'العمليات الحالية'),
+              strings.currentlyHappening,
               style: Theme.of(context).textTheme.titleLarge,
             ),
             TextButton(
               onPressed: () => setState(() => page = 1),
-              child: Text(tr('View all processes', 'عرض جميع العمليات')),
+              child: Text(strings.viewAllProcesses),
             ),
             ...List.generate(
               7,
@@ -560,7 +660,7 @@ class _DashboardState extends State<Dashboard> {
     Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(tr('Simulation controls only', 'التحكم بالمحاكاة فقط')),
+        Text(strings.simulationControlsOnly),
         DropdownButton<SimulationScenario>(
           isExpanded: true,
           value: demo.scenario,
@@ -569,7 +669,7 @@ class _DashboardState extends State<Dashboard> {
               DropdownMenuItem(
                 value: scenario,
                 child: Text(
-                  scenarioLabel(scenario, widget.ar),
+                  scenarioLabel(scenario, strings),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -577,36 +677,48 @@ class _DashboardState extends State<Dashboard> {
           onChanged: (value) => demo.reset(value!),
         ),
         SwitchListTile(
-          title: Text(tr('Run simulation', 'تشغيل المحاكاة')),
+          title: Text(strings.runSimulation),
           value: demo.running,
           onChanged: demo.setRunning,
         ),
-        pair(tr('Speed', 'السرعة'), ''),
+        pair(strings.speed, ''),
         SegmentedButton<int>(
           segments: [
             for (final speed in [1, 2, 4])
-              ButtonSegment(value: speed, label: Text('$speed×')),
+              ButtonSegment(
+                value: speed,
+                label: Text(
+                  strings.speedMultiplier(number(speed.toDouble(), 0)),
+                ),
+              ),
           ],
           selected: {demo.speed},
           onSelectionChanged: (selection) => demo.setSpeed(selection.single),
         ),
         const SizedBox(height: 12),
-        FilledButton(
+        EcoPrimaryButton(
+          label: strings.resetSimulation,
           onPressed: () => demo.reset(),
-          child: Text(tr('Reset simulation', 'إعادة المحاكاة')),
         ),
+        if (kDebugMode)
+          EcoSecondaryButton(
+            label: strings.showcaseTitle,
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const DesignShowcase()),
+            ),
+          ),
         if (snapshot.subsystems.values.any(
           (state) => state.state == OperatingState.fault,
         ))
-          OutlinedButton(
+          EcoSecondaryButton(
+            label: strings.retryPreparation,
             onPressed: switch (demo.commandResult?.status) {
               CommandStatus.requested || CommandStatus.acknowledged => null,
               _ => demo.retryPreparation,
             },
-            child: Text(tr('Retry preparation', 'إعادة محاولة التجهيز')),
           ),
         if (demo.commandResult case final result?)
-          Text(commandLabel(result.status, widget.ar)),
+          Text(commandLabel(result.status, strings)),
       ],
     ),
   );
@@ -615,25 +727,21 @@ class _DashboardState extends State<Dashboard> {
     Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(tr('Batch records', 'سجل الدفعات')),
+        Text(strings.batchRecords),
         for (final record in snapshot.batches.reversed)
           ExpansionTile(
             key: PageStorageKey(record.id),
-            title: Text('${batchLabel(record.id)} · ${maturity(record)}'),
+            title: Text(
+              strings.labelValue(batchLabel(record.id), maturity(record)),
+            ),
             subtitle: Text(clock(record.updatedAt)),
             children: [
+              pair(strings.organicWeight, grams(record.organicGrams)),
               pair(
-                tr('Organic weight', 'الوزن العضوي'),
-                grams(record.organicGrams),
-              ),
-              pair(
-                tr('Sawdust target / actual', 'هدف النشارة / المضاف'),
+                strings.sawdustTargetActual,
                 '${grams(record.sawdustTargetGrams)} / ${grams(record.sawdustGrams)}',
               ),
-              pair(
-                tr('Output weight', 'وزن المخرجات'),
-                grams(record.outputGrams),
-              ),
+              pair(strings.outputWeight, grams(record.outputGrams)),
               for (final event
                   in snapshot.events
                       .where((event) => event.batchId == record.id)
@@ -641,10 +749,7 @@ class _DashboardState extends State<Dashboard> {
                       .reversed
                       .take(35))
                 pair(
-                  simulationLabel(
-                    event.reasonCode ?? event.kind.name,
-                    widget.ar,
-                  ),
+                  simulationLabel(event.reasonCode ?? event.kind.name, strings),
                   clock(event.startedAt),
                 ),
             ],
@@ -656,51 +761,68 @@ class _DashboardState extends State<Dashboard> {
   Widget settings() => panel(
     Column(
       children: [
-        controls(),
         ListTile(
-          title: Text(tr('Language', 'اللغة')),
+          title: Text(strings.language),
           trailing: TextButton(
             onPressed: widget.toggle,
-            child: Text(widget.ar ? 'English' : 'العربية'),
+            child: Text(
+              widget.ar ? strings.switchToEnglish : strings.switchToArabic,
+            ),
           ),
         ),
-        pair(tr('Connection', 'الاتصال'), tr('Simulation only', 'محاكاة فقط')),
-        Text(
-          tr(
-            'Account and device pairing will be added with Firebase.',
-            'سيتم إضافة الحساب وربط الجهاز مع Firebase.',
-          ),
-        ),
+        pair(strings.connection, strings.simulationOnly),
+        controls(),
+        Text(strings.accountAndDevicePairingWillBeAddedWithFirebase),
       ],
     ),
   );
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: demo,
-    builder: (context, _) => Scaffold(
-      appBar: AppBar(
-        backgroundColor: green,
-        foregroundColor: Colors.white,
-        title: const Text('EcoCompost'),
+    builder: (context, _) => EcoScaffold(
+      appBar: EcoAppBar(
+        brand: true,
+        title: strings.appName,
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications_outlined),
+            tooltip: strings.notifications,
             onPressed: () => showDialog(
               context: context,
               builder: (_) => ListenableBuilder(
                 listenable: demo,
                 builder: (context, _) => AlertDialog(
-                  title: Text(tr('Notifications', 'الإشعارات')),
+                  title: Text(strings.notifications),
                   content: SingleChildScrollView(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (snapshot.alerts.isEmpty)
-                          Text(tr('No alerts', 'لا تنبيهات')),
+                          EcoEmptyState(title: strings.noAlerts),
                         for (final alert in snapshot.alerts.reversed)
-                          pair(
-                            simulationLabel(alert.code, widget.ar),
-                            clock(alert.raisedAt),
+                          EcoAlertCard(
+                            title: simulationLabel(alert.code, strings),
+                            message: alert.batchId == null
+                                ? null
+                                : strings.labelValue(
+                                    strings.batch,
+                                    batchLabel(alert.batchId),
+                                  ),
+                            timestamp: clock(alert.raisedAt),
+                            status: switch (alert.severity) {
+                              AlertSeverity.information => EcoStatusChip(
+                                status: EcoStatus.idle,
+                                label: strings.notifications,
+                              ),
+                              AlertSeverity.warning => EcoStatusChip(
+                                status: EcoStatus.warning,
+                                label: strings.warningStatus,
+                              ),
+                              AlertSeverity.critical => EcoStatusChip(
+                                status: EcoStatus.fault,
+                                label: strings.faultStatus,
+                              ),
+                            },
                           ),
                       ],
                     ),
@@ -711,65 +833,54 @@ class _DashboardState extends State<Dashboard> {
           ),
         ],
       ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(12),
-          children: [
-            Text(
-              tr(
-                'SIMULATION • Not connected to hardware',
-                'محاكاة • غير متصل بالجهاز',
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          EcoConnectionBanner(
+            title: strings.simulationNotConnectedToHardware,
+            status: switch (snapshot.telemetry) {
+              TelemetryStatus.live => EcoStatusChip(
+                status: EcoStatus.simulated,
+                label: strings.simulatedTelemetryLive,
               ),
-              style: const TextStyle(
-                color: Colors.brown,
-                fontWeight: FontWeight.bold,
+              TelemetryStatus.stale => EcoStatusChip(
+                status: EcoStatus.stale,
+                label: strings.staleTelemetry,
               ),
-            ),
-            Text(switch (snapshot.telemetry) {
-              TelemetryStatus.live => tr(
-                'Simulated telemetry live',
-                'بيانات المحاكاة مباشرة',
+              TelemetryStatus.disconnected => EcoStatusChip(
+                status: EcoStatus.disconnected,
+                label: strings.deviceDisconnected,
               ),
-              TelemetryStatus.stale => simulationLabel(
-                'stale_telemetry',
-                widget.ar,
-              ),
-              TelemetryStatus.disconnected => simulationLabel(
-                'disconnected',
-                widget.ar,
-              ),
-            }),
-            Text(
-              '${tr('Last reading', 'آخر قراءة')} · ${clock(snapshot.observedAt)} UTC',
-            ),
-            const SizedBox(height: 12),
-            [home, process, reactor, history, settings][page](),
-          ],
-        ),
+            },
+            timestamp: strings.lastReadingAt(clock(snapshot.observedAt)),
+          ),
+          const SizedBox(height: EcoSpace.xs),
+          [home, process, reactor, history, settings][page](),
+        ],
       ),
-      bottomNavigationBar: NavigationBar(
+      navigation: EcoBottomNavigation(
         selectedIndex: page,
-        onDestinationSelected: (v) => setState(() => page = v),
+        onSelected: (v) => setState(() => page = v),
         destinations: [
           NavigationDestination(
             icon: const Icon(Icons.home_outlined),
-            label: tr('Home', 'الرئيسية'),
+            label: strings.home,
           ),
           NavigationDestination(
             icon: const Icon(Icons.account_tree_outlined),
-            label: tr('Process', 'المراحل'),
+            label: strings.process,
           ),
           NavigationDestination(
             icon: const Icon(Icons.monitor_heart_outlined),
-            label: tr('Reactor', 'الرياكتور'),
+            label: strings.reactor,
           ),
           NavigationDestination(
             icon: const Icon(Icons.history),
-            label: tr('History', 'السجل'),
+            label: strings.history,
           ),
           NavigationDestination(
             icon: const Icon(Icons.person_outline),
-            label: tr('Profile', 'الحساب'),
+            label: strings.profile,
           ),
         ],
       ),

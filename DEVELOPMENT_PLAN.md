@@ -12,8 +12,12 @@ Preserve the prototype and five tabs, isolate app shell and demo lifecycle, defi
 4. Implement the simulation repository and migrate all existing tabs to its snapshots and events. Demonstrate nominal, blocked and fault scenarios.
 5. Apply the confirmed reactor hardware correction in Phase 2. Keep optional O₂ capability, shared fan coordination, and provisional control and readiness tuning in the simulator.
 
-## Subsequent phases
-
 Phase 2 provides the independent subsystem simulation, repository integration across the existing five tabs, and deterministic fixtures for faults, telemetry and readiness. Follow the Chrome walkthrough in README.md to review the simulation before progressing.
+
+## Phase 3 · Design system and visual identity
+
+Introduce the EcoCompost brand, shared tokens and Flutter components, bundled English and Arabic fonts, and generated ARB localizations. Apply them to the existing app shell and representative cards. Review the debug showcase and keep the Phase 2 scenarios and tests in the regression suite.
+
+## Subsequent phases
 
 Build the state-driven digital twin and complete process and reactor views. Add simulated onboarding, device operations, alerts, history, analytics and maintenance with English and Arabic coverage. Schedule real hardware and Firebase integration after protocol and interlock review.

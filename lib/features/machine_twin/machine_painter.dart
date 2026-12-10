@@ -8,11 +8,17 @@ class MachinePainter extends CustomPainter {
   final int tick;
   final bool mixerOn;
   final ConveyorDirection conveyor;
+  final List<String> labels;
+  final TextDirection textDirection;
+  final String? fontFamily;
   MachinePainter(
     this.active,
     this.tick, {
     required this.mixerOn,
     required this.conveyor,
+    required this.labels,
+    required this.textDirection,
+    this.fontFamily,
   });
   @override
   void paint(Canvas c, Size size) {
@@ -47,9 +53,9 @@ class MachinePainter extends CustomPainter {
       final tp = TextPainter(
         text: TextSpan(
           text: t,
-          style: const TextStyle(color: green, fontSize: 10),
+          style: TextStyle(color: green, fontSize: 10, fontFamily: fontFamily),
         ),
-        textDirection: TextDirection.ltr,
+        textDirection: textDirection,
       )..layout();
       tp.paint(c, Offset(x, y));
     }
@@ -116,12 +122,12 @@ class MachinePainter extends CustomPainter {
       p.color = active[i] ? const Color(0xff39b76a) : Colors.grey;
       c.drawCircle(dots[i], 4, p);
     }
-    label('Conveyor', 20, 86);
-    label('Press', 140, 57);
-    label('Buffer', 96, 145);
-    label('Sawdust', 233, 34);
-    label('Reactor', 175, 249);
-    label('Out', 299, 202);
+    label(labels[0], 20, 86);
+    label(labels[1], 140, 57);
+    label(labels[2], 96, 145);
+    label(labels[3], 233, 34);
+    label(labels[4], 175, 249);
+    label(labels[5], 292, 202);
     c.restore();
   }
 
