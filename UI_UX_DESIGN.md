@@ -8,4 +8,12 @@ Clearly identify simulated authentication, connectivity, pairing, commands and v
 
 Reactor views show optional oxygen as uninstalled in the default prototype and omit it from chart selection. An installed fault is shown as unavailable. Present the shared fan once with its active requests, and list final readiness criteria separately from composting controls.
 
-Phase 1 retains Home, Process, Reactor, History and Profile and the existing sketch, chart and controls. Final typography, assets and detailed screen layouts are open design decisions.
+## Phase 3 design system
+
+EcoCompost uses the tagline “Turn waste into growth.” The brand mark combines a leaf with circular arrows. Shared tokens define forest `#174533`, leaf `#43875B`, sage `#B8D5A7`, cream `#F5F5EF`, earth `#A48359`, white `#FFFFFF`, primary text `#18372B`, and secondary text `#617665`. Statuses combine a distinct icon, localized text, and semantic foreground and surface colors. Layout uses the 4, 8, 12, 16, 20, 24 and 32 spacing scale, 18-pixel card corners, and a content-width limit on large displays. Grids reduce their column count for narrow screens or larger text.
+
+Inter and Cairo are bundled with their SIL Open Font Licenses in `assets/fonts`. English uses Inter and Arabic uses Cairo. Flutter generates the localization classes from `lib/l10n/app_*.arb`. Run `flutter gen-l10n` after changing the catalogs. Use `intl` for displayed measurements and timestamps. Convert UTC timestamps to local device time only when formatting them for display. Supply localized labels to widgets and painters, and keep machine identifiers and values in the shared simulation snapshot.
+
+`lib/core/design_system` contains the tokens, navigation and responsive shell, cards, feedback states, and modal components. The theme applies to the existing shell and representative cards in Home, Process and Reactor. The existing schematic remains the interactive machine overview.
+
+In a debug build, open **Profile → Design System Showcase** under the simulation settings. Use **العربية** or **English** in the showcase app bar to change its preview language independently. The showcase includes the palette, typography, component states, and interactive detail and confirmation previews.
