@@ -18,4 +18,16 @@ A reactor batch and a buffer batch can coexist while new material is inspected o
 
 ## Phase 2 scenario design
 
-Use a controllable clock and deterministic inputs. Cover parallel batches, rejection, stalled press, buffer capacity, dosing error, transfer blocked or unconfirmed, stale telemetry, automatic actions, and completed processing with unavailable discharge. Timing, retries, fault recovery and readiness checks require parameter and hardware confirmation.
+Each engine step advances reactor processing, evaluates output, coordinates transfer and buffer preparation, then advances dosing, pressing and intake. Transition timing depends on each subsystem's own state and counters. A portion can enter only when it fits the buffer. Dosing reserves a stable weight and freezes intake. A transfer fault leaves the batch reserved in the buffer with the reactor unassigned. Retry preserves the measured partial dose or restarts simulated transfer confirmation, as applicable.
+
+| Area | Selectable scenarios |
+| --- | --- |
+| Intake and buffer | Normal concurrent operation, non-organic rejection, collection with reactor occupied, buffer capacity reached |
+| Preparation and transfer | Sawdust dosing, dosing timeout, successful transfer, occupied reactor, unconfirmed transfer with retry |
+| Reactor and controls | Periodic mixing and ventilation without O₂, high temperature, low moisture, low oxygen with the optional sensor fitted, high ammonia |
+| Sensor and transport | Missing moisture reading, faulted optional oxygen, stale telemetry, disconnected device |
+| Readiness | Processing complete without verified maturity, explicit verification evidence with safe discharge |
+
+The shared fan receives the union of periodic aeration, elevated ammonia, high temperature and optional low oxygen requests. Each sensor rule releases at its own hysteresis threshold. The fan stays requested while any demand remains active. If demand returns before a simulated stop confirms, the stop is superseded. Minimum dwell times start at confirmation. Missing input for the heating pads or sprayer can cancel operation without waiting for the minimum ON time. Reactor environmental readings use exponential filtering. Load-cell samples used for mass accounting remain unchanged by that filter.
+
+Final readiness uses its own temperature, moisture, ammonia and configured oxygen criteria. Unmeasured oxygen remains explicit. The simulated discharge policy can omit an uninstalled optional probe or require oxygen evidence. An installed sensor fault prevents discharge. Processing, valid sensor conditions, stopped actuators, report availability and explicit external verification evidence still gate simulated discharge. Timing, press fault behavior, recovery and engineering readiness checks require hardware confirmation.

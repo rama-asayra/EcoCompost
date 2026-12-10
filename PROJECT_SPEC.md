@@ -6,9 +6,13 @@ EcoCompost is a mobile frontend for a smart aerobic composter. The complete expe
 
 The seven machine stages and concurrency requirements are detailed in HARDWARE_ARCHITECTURE.md and STATE_MACHINE.md. Frontend development uses simulation because hardware is unavailable. All operational screens will use a shared authoritative snapshot. English and Arabic are required. Production connectivity is a future phase.
 
-## Provisional prototype behavior
+The confirmed reactor uses two temperature probes, moisture and NH₃ sensors, and underside load cells. The mixer, heating pads, water sprayer, and shared ventilation fan are the four confirmed reactor actuators. Oxygen is an optional device capability, disabled for the default prototype.
 
-The existing three-second tick and compressed cycle, 20% sawdust ratio, readings, chart points, and displayed setpoint ranges are illustrative demo fixtures. They carry no engineering or biological validity. Phase 1 preserves the prototype flow while creating implementation boundaries.
+## Provisional simulation behavior
+
+Phase 2 uses one simulated second per step, an 800 g buffer capacity, a 600 g preparation target, 200 g feed portions, two full stable-weight steps, a 20% sawdust ratio and a 36-step reactor cycle by default. These are configurable demonstration values. Reactor readings are deterministic fixtures, and laboratory verification is represented by explicit scenario evidence.
+
+The simulator uses provisional 10-step mixing and 12-step ventilation intervals with 3-step run windows, 2-step minimum confirmed ON and OFF durations, and an exponential sensor filter with coefficient 0.5. Control thresholds, hysteresis, and separate discharge criteria are configurable in `SimulationParameters`. Optional oxygen can be required by an explicit discharge policy. Its readiness status stays unmeasured when absent.
 
 ## Unresolved
 

@@ -1,11 +1,19 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
+import '../../domain/machine_models.dart';
 
 class MachinePainter extends CustomPainter {
   final List<bool> active;
   final int tick;
-  MachinePainter(this.active, this.tick);
+  final bool mixerOn;
+  final ConveyorDirection conveyor;
+  MachinePainter(
+    this.active,
+    this.tick, {
+    required this.mixerOn,
+    required this.conveyor,
+  });
   @override
   void paint(Canvas c, Size size) {
     c.save();
@@ -54,9 +62,14 @@ class MachinePainter extends CustomPainter {
     line(35, 20, 76, 20, dark);
     rect(70, 12, 27, 18, dark);
     rect(20, 60, 118, 21, dark);
+    final shift = switch (conveyor) {
+      ConveyorDirection.stopped => 0,
+      ConveyorDirection.forward => tick % 3,
+      ConveyorDirection.reverse => -(tick % 3),
+    };
     for (int i = 0; i < 9; i++) {
       p.color = metal;
-      c.drawCircle(Offset(29 + i * 12 + (active[0] ? tick % 3 : 0), 70), 4, p);
+      c.drawCircle(Offset(29 + i * 12.0 + shift, 70), 4, p);
     }
     line(36, 82, 36, 242, metal);
     line(119, 82, 119, 242, metal);
@@ -79,7 +92,7 @@ class MachinePainter extends CustomPainter {
       p.strokeWidth = 2;
       c.save();
       c.translate(127 + i * 23, 217);
-      c.rotate(active[5] ? (tick % 6) * .3 : .3);
+      c.rotate(mixerOn ? (tick % 6) * .3 : .3);
       c.drawOval(
         Rect.fromCenter(center: Offset.zero, width: 12, height: 25),
         p,
