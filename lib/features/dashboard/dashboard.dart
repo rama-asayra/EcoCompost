@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
-import '../../data/demo/demo_controller.dart';
+import '../../data/simulation/simulation_controller.dart';
+import '../../data/simulation/simulation_scenario.dart';
+import '../../domain/machine_models.dart';
+import 'simulation_labels.dart';
 import '../machine_twin/machine_painter.dart';
 import '../reactor/trend_painter.dart';
 
@@ -15,8 +18,35 @@ class Dashboard extends StatefulWidget {
 
 class _DashboardState extends State<Dashboard> {
   int page = 0;
-  final demo = DemoController();
-  DemoFrame get frame => demo.value;
+  final demo = SimulationController();
+  MachineSnapshot get snapshot => demo.snapshot;
+  SubsystemState stage(int i) => snapshot.subsystems[Subsystem.values[i]]!;
+  bool active(int i) => stage(i).state == OperatingState.active;
+  String status(int i) => simulationLabel(stage(i).reasonCode!, widget.ar);
+  String get bufferId => snapshot.subsystems[Subsystem.buffer]!.batchId!;
+  String? get reactorId => snapshot.subsystems[Subsystem.reactor]!.batchId;
+  BatchRecord? batch(String? id) =>
+      snapshot.batches.where((batch) => batch.id == id).firstOrNull;
+  SensorSample? sample(String id) =>
+      snapshot.samples.where((sample) => sample.sensorId == id).firstOrNull;
+  String batchLabel(String? id) => id == null ? '—' : '#$id';
+  String grams(double? value) =>
+      value == null ? '—' : '${value.toStringAsFixed(0)} g';
+  String clock(DateTime time) =>
+      time.toUtc().toIso8601String().substring(11, 19);
+  String reading(SensorSample? data) {
+    final value = data?.value;
+    if (value == null) return tr('Unavailable', 'غير متاح');
+    final unit = switch (data!.unit) {
+      SensorUnit.celsius => '°C',
+      SensorUnit.percent => '%',
+      SensorUnit.partsPerMillion => 'ppm',
+      SensorUnit.grams => 'g',
+      SensorUnit.ph => 'pH',
+    };
+    return '${value.toStringAsFixed(1)} $unit';
+  }
+
   String tr(String en, String ar) => widget.ar ? ar : en;
   final icons = [
     Icons.camera_alt_outlined,
@@ -37,23 +67,6 @@ class _DashboardState extends State<Dashboard> {
     tr('Output', 'المخرجات'),
   ];
 
-  List<String> get states => [
-    frame.intakeActive
-        ? tr('Inspecting / conveying', 'فحص ونقل')
-        : tr('Idle', 'متوقف'),
-    frame.pressActive ? tr('Cutting', 'تقطيع') : tr('Idle', 'متوقف'),
-    frame.collecting
-        ? tr('Collecting', 'تجميع')
-        : tr('Locked for dosing / transfer', 'مغلق للتجهيز'),
-    frame.dosing ? tr('Dispensing', 'إضافة') : tr('Waiting', 'انتظار'),
-    frame.transferring ? tr('Transferring', 'نقل') : tr('Waiting', 'انتظار'),
-    frame.transferring
-        ? tr('Loading', 'تحميل')
-        : frame.discharging
-        ? tr('Discharging processed material', 'تفريغ المواد المعالجة')
-        : tr('Processing', 'معالجة'),
-    frame.discharging ? tr('Discharging', 'تفريغ') : tr('Waiting', 'انتظار'),
-  ];
   @override
   void dispose() {
     demo.dispose();
@@ -87,93 +100,146 @@ class _DashboardState extends State<Dashboard> {
     child: Row(
       children: [
         Expanded(child: Text(a)),
-        Text(b, style: const TextStyle(fontWeight: FontWeight.w600)),
+        Flexible(
+          child: Text(
+            b,
+            textAlign: TextAlign.end,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ),
       ],
     ),
   );
   List<List<String>> details(int i) {
-    switch (i) {
-      case 0:
-        return [
+    final record = batch(stage(i).batchId);
+    return [
+      [tr('Batch', 'الدفعة'), batchLabel(record?.id)],
+      [tr('Updated', 'آخر تحديث'), clock(stage(i).updatedAt)],
+      ...switch (Subsystem.values[i]) {
+        Subsystem.intake => [
           [
-            tr('Classification', 'التصنيف'),
-            tr('Organic (demo)', 'عضوي (محاكاة)'),
+            tr('Conveyor', 'الناقل'),
+            switch (snapshot.conveyor) {
+              ConveyorDirection.stopped => tr('Stopped', 'متوقف'),
+              ConveyorDirection.forward => tr('Forward', 'إلى الأمام'),
+              ConveyorDirection.reverse => tr('Reverse', 'إلى الخلف'),
+            },
           ],
           [
-            tr('Conveyor command', 'أمر الناقل'),
-            frame.intakeActive ? 'ON' : 'OFF',
+            tr('Latest classification', 'آخر تصنيف'),
+            switch (snapshot.classification) {
+              WasteClassification.organic => tr('Organic', 'عضوي'),
+              WasteClassification.nonOrganic => tr('Non-organic', 'غير عضوي'),
+              null => '—',
+            },
           ],
-        ];
-      case 1:
-        return [
+        ],
+        Subsystem.buffer => [
           [
-            tr('Cycle', 'الدورة'),
-            frame.pressActive ? '${frame.pressCycle}/3' : '—',
+            tr('Organic weight', 'الوزن العضوي'),
+            reading(sample('buffer-weight')),
           ],
-        ];
-      case 2:
-        return [
-          ['Batch', '#${frame.bufferBatch}'],
-          [tr('Organic weight', 'وزن العضوي'), '${frame.organicGrams} g'],
+          [tr('Capacity', 'السعة'), grams(snapshot.bufferCapacityGrams)],
+        ],
+        Subsystem.dosing => [
           [
-            tr('Reactor', 'الرياكتور'),
-            frame.reactorAvailable
-                ? tr('Available', 'متاح')
-                : tr('Occupied', 'مشغول'),
+            tr('Stable organic weight', 'الوزن العضوي المستقر'),
+            grams(record?.organicGrams),
           ],
-        ];
-      case 3:
-        return [
           [
-            tr('Target (demo ratio 20%)', 'الهدف (نسبة افتراضية ٢٠٪)'),
-            '${frame.sawdustTarget} g',
+            tr('Target sawdust', 'هدف النشارة'),
+            grams(record?.sawdustTargetGrams),
           ],
-          [tr('Added', 'المضاف'), '${frame.sawdustGrams} g'],
-          [tr('Screw command', 'أمر السكرو'), frame.dosing ? 'ON' : 'OFF'],
-        ];
-      case 4:
-        return [
           [
-            tr('Transfer command', 'أمر النقل'),
-            frame.transferring ? 'ON' : 'OFF',
+            tr('Actual sawdust', 'النشارة المضافة'),
+            grams(record?.sawdustGrams),
           ],
-        ];
-      case 5:
-        return [
-          [
-            tr('Temperature', 'الحرارة'),
-            '${frame.temperature.toStringAsFixed(1)} °C',
-          ],
-          [tr('Moisture', 'الرطوبة'), '54%'],
-          ['O₂', '15.2%'],
-          ['NH₃', '8 ppm'],
-          [tr('Weight', 'الوزن'), '1.42 kg'],
-          [tr('Mixer command', 'أمر الخلاط'), frame.mixerOn ? 'ON' : 'OFF'],
-        ];
-      default:
-        return [
-          [tr('Maturity', 'النضج'), tr('Not verified', 'غير مؤكد')],
-          [
-            tr('Output command', 'أمر الإخراج'),
-            frame.discharging ? 'ON' : 'OFF',
-          ],
-        ];
-    }
+        ],
+        Subsystem.reactor => [
+          for (final (id, label) in sensorLabels)
+            if (id != 'buffer-weight') [label, sensorReading(id)],
+          if (!snapshot.capabilities.oxygenInstalled)
+            ['O₂', tr('Not installed', 'غير مركّب')],
+        ],
+        Subsystem.output => [
+          [tr('Maturity', 'النضج'), maturity(record)],
+          [tr('Output weight', 'وزن المخرجات'), grams(record?.outputGrams)],
+        ],
+        _ => <List<String>>[],
+      },
+    ];
   }
+
+  String maturity(BatchRecord? record) => record == null
+      ? '—'
+      : record.maturity == MaturityStatus.verified
+      ? tr('Verified (simulated)', 'مؤكد (محاكاة)')
+      : tr('Unverified', 'غير مؤكد');
+
+  List<(String, String)> get sensorLabels => [
+    ('temperature-1', tr('Temperature probe 1', 'مجس الحرارة ١')),
+    ('temperature-2', tr('Temperature probe 2', 'مجس الحرارة ٢')),
+    ('moisture', tr('Moisture', 'الرطوبة')),
+    if (snapshot.capabilities.oxygenInstalled) ('oxygen', 'O₂'),
+    ('ammonia', 'NH₃'),
+    ('reactor-weight', tr('Reactor weight', 'وزن المفاعل')),
+    ('buffer-weight', tr('Buffer weight', 'وزن المخزن')),
+  ];
+
+  String sensorReading(String id) {
+    final current = sample(id);
+    if (id == 'oxygen' && current?.value == null) {
+      return tr('Unavailable (installed)', 'غير متاح (مركّب)');
+    }
+    return reading(current);
+  }
+
+  String actuatorLabel(ActuatorKind kind) => switch (kind) {
+    ActuatorKind.mixer => tr('Mixer', 'الخلاط'),
+    ActuatorKind.heater => tr('Heating pads', 'وسادات التسخين'),
+    ActuatorKind.waterPump => tr('Water sprayer', 'مرش المياه'),
+    ActuatorKind.ventilationFan => tr('Ventilation fan', 'مروحة التهوية'),
+  };
+
+  String demandLabel(ControlDemand demand) {
+    final reason = switch (demand.reason) {
+      ControlReason.periodicMixing => tr('Periodic mixing', 'الخلط الدوري'),
+      ControlReason.periodicAeration => tr(
+        'Periodic aeration',
+        'التهوية الدورية',
+      ),
+      ControlReason.lowTemperature => tr('Low temperature', 'حرارة منخفضة'),
+      ControlReason.lowMoisture => tr('Low moisture', 'رطوبة منخفضة'),
+      ControlReason.highTemperature => tr('High temperature', 'حرارة مرتفعة'),
+      ControlReason.highAmmonia => tr('High ammonia', 'أمونيا مرتفعة'),
+      ControlReason.lowOxygen => tr('Low oxygen', 'أكسجين منخفض'),
+    };
+    return demand.reading == null
+        ? reason
+        : '$reason · ${reading(demand.reading)} / ${tr('Limit', 'الحد')} ${demand.threshold}';
+  }
+
+  String position(ActuatorPosition? value) => switch (value) {
+    ActuatorPosition.on => tr('On', 'تشغيل'),
+    ActuatorPosition.off => tr('Off', 'إيقاف'),
+    ActuatorPosition.open => tr('Open', 'مفتوح'),
+    ActuatorPosition.closed => tr('Closed', 'مغلق'),
+    null => '—',
+  };
 
   void showStage(int i) => showModalBottomSheet(
     context: context,
     showDragHandle: true,
     builder: (_) => ListenableBuilder(
       listenable: demo,
-      builder: (context, _) => Padding(
+      builder: (context, _) => SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(names[i], style: Theme.of(context).textTheme.headlineSmall),
-            Text(states[i]),
+            Text(status(i)),
             const Divider(),
             ...details(i).map((d) => pair(d[0], d[1])),
           ],
@@ -197,7 +263,16 @@ class _DashboardState extends State<Dashboard> {
               children: [
                 Positioned.fill(
                   child: CustomPaint(
-                    painter: MachinePainter(frame.active, frame.tick),
+                    painter: MachinePainter(
+                      List.generate(7, active),
+                      snapshot.observedAt.second,
+                      conveyor: snapshot.conveyor,
+                      mixerOn: snapshot.actuators.any(
+                        (actuator) =>
+                            actuator.kind == ActuatorKind.mixer &&
+                            actuator.confirmed == ActuatorPosition.on,
+                      ),
+                    ),
                   ),
                 ),
                 ...List.generate(7, (i) {
@@ -260,71 +335,122 @@ class _DashboardState extends State<Dashboard> {
       ],
     ),
   );
+  String chartSensor = 'temperature-1';
+
+  String criterionLabel(ReadinessCriterion criterion) => switch (criterion) {
+    ReadinessCriterion.processingComplete => tr(
+      'Processing complete',
+      'اكتمال المعالجة',
+    ),
+    ReadinessCriterion.verificationEvidence => tr(
+      'Verification evidence',
+      'أدلة التحقق',
+    ),
+    ReadinessCriterion.sensorsAvailable => tr(
+      'Sensors available',
+      'المستشعرات متاحة',
+    ),
+    ReadinessCriterion.temperature => tr('Temperature', 'الحرارة'),
+    ReadinessCriterion.moisture => tr('Moisture', 'الرطوبة'),
+    ReadinessCriterion.oxygen => tr('Oxygen', 'الأكسجين'),
+    ReadinessCriterion.ammonia => tr('Ammonia', 'الأمونيا'),
+    ReadinessCriterion.actuatorsStopped => tr(
+      'Actuators stopped',
+      'المشغلات متوقفة',
+    ),
+  };
+
+  Widget trend() {
+    final selected = sensorLabels.any((label) => label.$1 == chartSensor)
+        ? chartSensor
+        : 'temperature-1';
+    final current =
+        sample(selected) ??
+        snapshot.recentSamples.reversed
+            .where((sample) => sample.sensorId == selected)
+            .firstOrNull;
+    final series = snapshot.recentSamples
+        .where(
+          (sample) =>
+              sample.sensorId == selected &&
+              (current == null || sample.batchId == current.batchId),
+        )
+        .toList();
+    return panel(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DropdownButton<String>(
+            value: selected,
+            isExpanded: true,
+            items: [
+              for (final (id, label) in sensorLabels)
+                DropdownMenuItem(value: id, child: Text(label)),
+            ],
+            onChanged: (value) => setState(() => chartSensor = value!),
+          ),
+          if (series.any((sample) => sample.value != null)) ...[
+            SizedBox(
+              height: 130,
+              child: CustomPaint(painter: TrendPainter(series)),
+            ),
+            pair(
+              '${clock(series.first.observedAt)} UTC',
+              '${clock(series.last.observedAt)} UTC',
+            ),
+          ] else
+            Text(tr('No readings available', 'لا توجد قراءات متاحة')),
+        ],
+      ),
+    );
+  }
+
   Widget reactor() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Text(
-        '${tr('Reactor · Batch', 'الرياكتور · الدفعة')} #${frame.reactorBatch}',
+        '${tr('Reactor · Batch', 'الرياكتور · الدفعة')} ${batchLabel(reactorId)}',
         style: Theme.of(context).textTheme.headlineSmall,
       ),
-      ...[
-        [
-          tr('Temperature', 'الحرارة'),
-          '${frame.temperature.toStringAsFixed(1)} °C',
-          '45–60 °C',
-          .65,
-        ],
-        [tr('Moisture', 'الرطوبة'), '54%', '50–60%', .54],
-        ['O₂', '15.2%', '10–18%', .61],
-        ['NH₃', '8 ppm', tr('Monitor trend', 'مراقبة الاتجاه'), .08],
-        [
-          tr('Weight', 'الوزن'),
-          '1.42 kg',
-          tr('Initial: 1.50 kg', 'الأولي: 1.50 kg'),
-          .95,
-        ],
-      ].map(
-        (d) => panel(
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              pair(d[0] as String, d[1] as String),
-              Text(d[2] as String),
-              const SizedBox(height: 10),
-              LinearProgressIndicator(
-                value: d[3] as double,
-                color: green,
-                backgroundColor: const Color(0xffe4ece4),
+      for (final (id, label) in sensorLabels)
+        panel(pair(label, sensorReading(id))),
+      if (!snapshot.capabilities.oxygenInstalled)
+        panel(pair('O₂', tr('Not installed', 'غير مركّب'))),
+      trend(),
+      panel(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(tr('Composting controls', 'التحكم في التسميد')),
+            for (final actuator in snapshot.actuators) ...[
+              pair(
+                actuatorLabel(actuator.kind),
+                '${position(actuator.commanded)} / ${position(actuator.confirmed)}',
               ),
+              for (final demand in actuator.demands) Text(demandLabel(demand)),
             ],
-          ),
-        ),
-      ),
-      panel(
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(tr('Temperature trend · demo', 'منحنى الحرارة · محاكاة')),
-            SizedBox(
-              height: 130,
-              width: double.infinity,
-              child: CustomPaint(painter: TrendPainter()),
-            ),
-            const Text('08:00                 10:00                 12:00'),
-          ],
-        ),
-      ),
-      panel(
-        Column(
-          children: [
-            Text(tr('Automatic control', 'التحكم التلقائي')),
-            pair(
-              tr('Mixer command', 'أمر الخلاط'),
-              frame.mixerOn ? 'ON' : 'OFF',
-            ),
-            pair(tr('Heater', 'السخان'), 'OFF'),
-            pair(tr('Water pump', 'المضخة'), 'OFF'),
-            pair(tr('Air valve', 'صمام الهواء'), 'OPEN'),
+            Text(tr('Requested / confirmed', 'مطلوب / مؤكد')),
+            for (final event
+                in snapshot.events.reversed
+                    .where(
+                      (event) =>
+                          event.kind == ProcessEventKind.automaticAction &&
+                          event.batchId == reactorId,
+                    )
+                    .take(5))
+              ListTile(
+                title: Text(
+                  '${actuatorLabel(event.actuator!.kind)} · ${commandLabel(event.result!, widget.ar)}',
+                ),
+                subtitle: Text(
+                  [
+                    simulationLabel(event.reasonCode!, widget.ar),
+                    ...event.actuator!.demands.map(demandLabel),
+                    '${clock(event.startedAt)} – ${clock(event.endedAt!)}',
+                  ].join('\n'),
+                ),
+                trailing: Text(position(event.actuator!.confirmed)),
+              ),
           ],
         ),
       ),
@@ -332,13 +458,20 @@ class _DashboardState extends State<Dashboard> {
         Column(
           children: [
             Text(tr('Readiness assessment', 'تقييم الجاهزية')),
-            pair(tr('Maturity', 'النضج'), tr('Not verified', 'غير مؤكد')),
-            pair(tr('Output gate', 'بوابة الإخراج'), tr('Locked', 'مغلقة')),
+            pair(tr('Maturity', 'النضج'), maturity(batch(reactorId))),
+            pair(tr('Output', 'المخرجات'), status(Subsystem.output.index)),
+            for (final entry in snapshot.readiness.entries)
+              pair(criterionLabel(entry.key), switch (entry.value) {
+                CriterionStatus.met => tr('Met', 'مستوفى'),
+                CriterionStatus.unmet => tr('Pending', 'غير مستوفى'),
+                CriterionStatus.notMeasured => tr('Not measured', 'غير مقاس'),
+              }),
           ],
         ),
       ),
     ],
   );
+
   Widget process() => Column(
     children: List.generate(
       7,
@@ -348,13 +481,13 @@ class _DashboardState extends State<Dashboard> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: CircleAvatar(
-                backgroundColor: frame.active[i]
+                backgroundColor: active(i)
                     ? const Color(0xffdceedd)
                     : Colors.grey.shade200,
                 child: Icon(icons[i], color: green),
               ),
               title: Text(names[i]),
-              subtitle: Text(states[i]),
+              subtitle: Text(status(i)),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => showStage(i),
             ),
@@ -373,13 +506,13 @@ class _DashboardState extends State<Dashboard> {
           Expanded(
             child: metric(
               tr('Buffer batch', 'دفعة البفر'),
-              '#${frame.bufferBatch}',
+              batchLabel(bufferId),
             ),
           ),
           Expanded(
             child: metric(
               tr('Reactor batch', 'دفعة الرياكتور'),
-              '#${frame.reactorBatch}',
+              batchLabel(reactorId),
             ),
           ),
         ],
@@ -389,13 +522,13 @@ class _DashboardState extends State<Dashboard> {
           Expanded(
             child: metric(
               tr('Organic waste', 'المواد العضوية'),
-              '${frame.organicGrams} g',
+              reading(sample('buffer-weight')),
             ),
           ),
           Expanded(
             child: metric(
               tr('Temperature', 'الحرارة'),
-              '${frame.temperature.toStringAsFixed(1)} °C',
+              reading(sample('temperature-1')),
             ),
           ),
         ],
@@ -414,8 +547,8 @@ class _DashboardState extends State<Dashboard> {
             ),
             ...List.generate(
               7,
-              (i) => frame.active[i]
-                  ? pair(names[i], states[i])
+              (i) => active(i)
+                  ? pair(names[i], status(i))
                   : const SizedBox.shrink(),
             ),
           ],
@@ -425,49 +558,101 @@ class _DashboardState extends State<Dashboard> {
   );
   Widget controls() => panel(
     Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(tr('Simulation controls only', 'التحكم بالمحاكاة فقط')),
+        DropdownButton<SimulationScenario>(
+          isExpanded: true,
+          value: demo.scenario,
+          items: [
+            for (final scenario in SimulationScenario.values)
+              DropdownMenuItem(
+                value: scenario,
+                child: Text(
+                  scenarioLabel(scenario, widget.ar),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+          ],
+          onChanged: (value) => demo.reset(value!),
+        ),
         SwitchListTile(
           title: Text(tr('Run simulation', 'تشغيل المحاكاة')),
           value: demo.running,
           onChanged: demo.setRunning,
         ),
-        FilledButton(
-          onPressed: demo.reset,
-          child: Text(tr('Reset demo', 'إعادة المحاكاة')),
+        pair(tr('Speed', 'السرعة'), ''),
+        SegmentedButton<int>(
+          segments: [
+            for (final speed in [1, 2, 4])
+              ButtonSegment(value: speed, label: Text('$speed×')),
+          ],
+          selected: {demo.speed},
+          onSelectionChanged: (selection) => demo.setSpeed(selection.single),
         ),
         const SizedBox(height: 12),
-        Text(
-          tr(
-            'Physical commands are disabled until hardware integration and safety validation.',
-            'أوامر الجهاز معطلة حتى الربط والتحقق من الأمان.',
-          ),
+        FilledButton(
+          onPressed: () => demo.reset(),
+          child: Text(tr('Reset simulation', 'إعادة المحاكاة')),
         ),
+        if (snapshot.subsystems.values.any(
+          (state) => state.state == OperatingState.fault,
+        ))
+          OutlinedButton(
+            onPressed: switch (demo.commandResult?.status) {
+              CommandStatus.requested || CommandStatus.acknowledged => null,
+              _ => demo.retryPreparation,
+            },
+            child: Text(tr('Retry preparation', 'إعادة محاولة التجهيز')),
+          ),
+        if (demo.commandResult case final result?)
+          Text(commandLabel(result.status, widget.ar)),
       ],
     ),
   );
+
   Widget history() => panel(
     Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(tr('Demo batch history', 'سجل الدفعات التجريبي')),
-        if (frame.completedCycles == 0)
-          Text(
-            tr(
-              'No completed demo cycles yet',
-              'لا توجد دورات محاكاة مكتملة بعد',
-            ),
+        Text(tr('Batch records', 'سجل الدفعات')),
+        for (final record in snapshot.batches.reversed)
+          ExpansionTile(
+            key: PageStorageKey(record.id),
+            title: Text('${batchLabel(record.id)} · ${maturity(record)}'),
+            subtitle: Text(clock(record.updatedAt)),
+            children: [
+              pair(
+                tr('Organic weight', 'الوزن العضوي'),
+                grams(record.organicGrams),
+              ),
+              pair(
+                tr('Sawdust target / actual', 'هدف النشارة / المضاف'),
+                '${grams(record.sawdustTargetGrams)} / ${grams(record.sawdustGrams)}',
+              ),
+              pair(
+                tr('Output weight', 'وزن المخرجات'),
+                grams(record.outputGrams),
+              ),
+              for (final event
+                  in snapshot.events
+                      .where((event) => event.batchId == record.id)
+                      .toList()
+                      .reversed
+                      .take(35))
+                pair(
+                  simulationLabel(
+                    event.reasonCode ?? event.kind.name,
+                    widget.ar,
+                  ),
+                  clock(event.startedAt),
+                ),
+            ],
           ),
-        ...List.generate(
-          frame.completedCycles,
-          (i) => pair(
-            'Batch #${i + 1}',
-            tr('Demo cycle ended', 'انتهت دورة المحاكاة'),
-          ),
-        ),
       ],
     ),
   );
+
   Widget settings() => panel(
     Column(
       children: [
@@ -502,12 +687,23 @@ class _DashboardState extends State<Dashboard> {
             icon: const Icon(Icons.notifications_outlined),
             onPressed: () => showDialog(
               context: context,
-              builder: (_) => AlertDialog(
-                title: Text(tr('Notifications', 'الإشعارات')),
-                content: Text(
-                  tr(
-                    'Demo only: push notifications are not connected.',
-                    'محاكاة فقط: الإشعارات الخارجية غير مربوطة.',
+              builder: (_) => ListenableBuilder(
+                listenable: demo,
+                builder: (context, _) => AlertDialog(
+                  title: Text(tr('Notifications', 'الإشعارات')),
+                  content: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (snapshot.alerts.isEmpty)
+                          Text(tr('No alerts', 'لا تنبيهات')),
+                        for (final alert in snapshot.alerts.reversed)
+                          pair(
+                            simulationLabel(alert.code, widget.ar),
+                            clock(alert.raisedAt),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -528,6 +724,23 @@ class _DashboardState extends State<Dashboard> {
                 color: Colors.brown,
                 fontWeight: FontWeight.bold,
               ),
+            ),
+            Text(switch (snapshot.telemetry) {
+              TelemetryStatus.live => tr(
+                'Simulated telemetry live',
+                'بيانات المحاكاة مباشرة',
+              ),
+              TelemetryStatus.stale => simulationLabel(
+                'stale_telemetry',
+                widget.ar,
+              ),
+              TelemetryStatus.disconnected => simulationLabel(
+                'disconnected',
+                widget.ar,
+              ),
+            }),
+            Text(
+              '${tr('Last reading', 'آخر قراءة')} · ${clock(snapshot.observedAt)} UTC',
             ),
             const SizedBox(height: 12),
             [home, process, reactor, history, settings][page](),

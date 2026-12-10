@@ -1,5 +1,30 @@
 enum DataSource { simulated, hardware }
 
+enum TelemetryStatus { live, stale, disconnected }
+
+enum WasteClassification { organic, nonOrganic }
+
+enum ConveyorDirection { stopped, forward, reverse }
+
+class DeviceCapabilities {
+  const DeviceCapabilities({this.oxygenInstalled = false});
+
+  final bool oxygenInstalled;
+}
+
+enum CriterionStatus { met, unmet, notMeasured }
+
+enum ReadinessCriterion {
+  processingComplete,
+  verificationEvidence,
+  sensorsAvailable,
+  temperature,
+  moisture,
+  oxygen,
+  ammonia,
+  actuatorsStopped,
+}
+
 enum Subsystem {
   intake,
   cuttingPress,
@@ -37,9 +62,27 @@ enum SensorUnit { celsius, percent, partsPerMillion, grams, ph }
 
 enum SampleQuality { measured, simulated, unavailable }
 
-enum ActuatorKind { mixer, heater, waterPump, aeration, ventilation }
+enum ActuatorKind { mixer, heater, waterPump, ventilationFan }
 
 enum ActuatorPosition { on, off, open, closed }
+
+enum ControlReason {
+  periodicMixing,
+  periodicAeration,
+  lowTemperature,
+  lowMoisture,
+  highTemperature,
+  highAmmonia,
+  lowOxygen,
+}
+
+class ControlDemand {
+  const ControlDemand(this.reason, {this.reading, this.threshold});
+
+  final ControlReason reason;
+  final SensorSample? reading;
+  final double? threshold;
+}
 
 enum ProcessEventKind { transition, automaticAction, discharge, fault }
 
@@ -78,6 +121,7 @@ class BatchRecord {
     required this.updatedAt,
     this.maturity = MaturityStatus.unverified,
     this.organicGrams,
+    this.sawdustTargetGrams,
     this.sawdustGrams,
     this.outputGrams,
   });
@@ -88,6 +132,7 @@ class BatchRecord {
   final DateTime updatedAt;
   final MaturityStatus maturity;
   final double? organicGrams;
+  final double? sawdustTargetGrams;
   final double? sawdustGrams;
   final double? outputGrams;
 }
@@ -119,6 +164,7 @@ class ActuatorState {
     this.commandedAt,
     this.confirmed,
     this.confirmedAt,
+    this.demands = const [],
   });
 
   final ActuatorKind kind;
@@ -126,6 +172,7 @@ class ActuatorState {
   final DateTime? commandedAt;
   final ActuatorPosition? confirmed;
   final DateTime? confirmedAt;
+  final List<ControlDemand> demands;
 }
 
 class ProcessEvent {
@@ -140,6 +187,8 @@ class ProcessEvent {
     this.trigger,
     this.actuator,
     this.outputGrams,
+    this.threshold,
+    this.result,
   });
 
   final String id;
@@ -152,6 +201,8 @@ class ProcessEvent {
   final SensorSample? trigger;
   final ActuatorState? actuator;
   final double? outputGrams;
+  final double? threshold;
+  final CommandStatus? result;
 }
 
 class MachineAlert {
@@ -197,10 +248,23 @@ class MachineSnapshot {
     Iterable<BatchRecord> batches = const [],
     Iterable<SensorSample> samples = const [],
     Iterable<ActuatorState> actuators = const [],
+    this.telemetry = TelemetryStatus.live,
+    this.bufferCapacityGrams,
+    Iterable<ProcessEvent> events = const [],
+    Iterable<MachineAlert> alerts = const [],
+    Iterable<SensorSample> recentSamples = const [],
+    this.classification,
+    this.conveyor = ConveyorDirection.stopped,
+    this.capabilities = const DeviceCapabilities(),
+    Map<ReadinessCriterion, CriterionStatus> readiness = const {},
   }) : subsystems = Map.unmodifiable(subsystems),
        batches = List.unmodifiable(batches),
        samples = List.unmodifiable(samples),
-       actuators = List.unmodifiable(actuators);
+       actuators = List.unmodifiable(actuators),
+       events = List.unmodifiable(events),
+       alerts = List.unmodifiable(alerts),
+       recentSamples = List.unmodifiable(recentSamples),
+       readiness = Map.unmodifiable(readiness);
 
   final String deviceId;
   final DataSource source;
@@ -209,4 +273,13 @@ class MachineSnapshot {
   final List<BatchRecord> batches;
   final List<SensorSample> samples;
   final List<ActuatorState> actuators;
+  final TelemetryStatus telemetry;
+  final double? bufferCapacityGrams;
+  final List<ProcessEvent> events;
+  final List<MachineAlert> alerts;
+  final List<SensorSample> recentSamples;
+  final WasteClassification? classification;
+  final ConveyorDirection conveyor;
+  final DeviceCapabilities capabilities;
+  final Map<ReadinessCriterion, CriterionStatus> readiness;
 }

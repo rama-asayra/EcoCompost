@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
+import '../../domain/machine_models.dart';
 
 class TrendPainter extends CustomPainter {
+  TrendPainter(this.samples);
+
+  final List<SensorSample> samples;
   @override
   void paint(Canvas c, Size s) {
     final p = Paint()
@@ -16,15 +20,34 @@ class TrendPainter extends CustomPainter {
       );
     }
     final path = Path();
-    final values = [.15, .25, .43, .65, .76, .82, .72, .76];
-    for (int i = 0; i < values.length; i++) {
-      final x = s.width * i / (values.length - 1),
-          y = s.height * (1 - values[i]);
-      if (i == 0) {
-        path.moveTo(x, y);
-      } else {
-        path.lineTo(x, y);
+    final values = samples.map((sample) => sample.value).nonNulls.toList()
+      ..sort();
+    if (values.isEmpty) return;
+    final minimum = values.first - 1;
+    final range = values.last - minimum + 1;
+    final start = samples.first.observedAt;
+    final duration = samples.last.observedAt.difference(start).inMilliseconds;
+    var connected = false;
+    p.color = green;
+    for (final sample in samples) {
+      final value = sample.value;
+      if (value == null) {
+        connected = false;
+        continue;
       }
+      final x = duration == 0
+          ? s.width / 2
+          : s.width *
+                sample.observedAt.difference(start).inMilliseconds /
+                duration;
+      final y = s.height * (1 - (value - minimum) / range);
+      if (connected) {
+        path.lineTo(x, y);
+      } else {
+        path.moveTo(x, y);
+        c.drawCircle(Offset(x, y), 2, p);
+      }
+      connected = true;
     }
     p.color = green;
     p.strokeWidth = 3;
@@ -33,5 +56,5 @@ class TrendPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant TrendPainter old) => false;
+  bool shouldRepaint(covariant TrendPainter old) => old.samples != samples;
 }
