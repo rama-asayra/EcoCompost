@@ -18,6 +18,10 @@ Phase 2 provides the independent subsystem simulation, repository integration ac
 
 Introduce the EcoCompost brand, shared tokens and Flutter components, bundled English and Arabic fonts, and generated ARB localizations. Apply them to the existing app shell and representative cards. Review the debug showcase and keep the Phase 2 scenarios and tests in the regression suite.
 
+## Phase 4 · Authentication, onboarding, and devices
+
+Implement startup routing, bilingual onboarding, mock authentication, account-scoped devices, simulated pairing and Wi-Fi, and independent device dashboards. The Phase 4 refinement adds versioned local profiles, owned devices, and bounded simulator checkpoints. The 45 pre-refinement tests remain in the suite, with new restart, isolation, warning, and accessibility coverage. Review the Chrome path in README.md before starting the next phase.
+
 ## Subsequent phases
 
-Build the state-driven digital twin and complete process and reactor views. Add simulated onboarding, device operations, alerts, history, analytics and maintenance with English and Arabic coverage. Schedule real hardware and Firebase integration after protocol and interlock review.
+Build the state-driven digital twin and complete process and reactor views. Expand alerts, history, analytics and maintenance with English and Arabic coverage. Schedule real hardware and Firebase integration after protocol and interlock review.

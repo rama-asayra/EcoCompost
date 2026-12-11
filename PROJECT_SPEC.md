@@ -17,3 +17,11 @@ The simulator uses provisional 10-step mixing and 12-step ventilation intervals 
 ## Unresolved
 
 Confirm calibration, setpoints, dosing rules, buffer capacity, maturity criteria, telemetry and command protocol, and mechanical timing with the hardware team. Analytics methods and conversion factors need independent definitions before displaying impact figures.
+
+## Phase 4 demo experience
+
+The frontend restores an expiring demo session and the onboarding and language preferences at startup. Authentication and device provisioning are local mock flows. Each mock account has its own device list. Operational dashboard state is keyed by account and device and restored from bounded, versioned local checkpoints.
+
+The demo persists profiles, salted password verifiers, expiring session metadata, preferences, device ownership, and bounded history locally. Plaintext passwords are never persisted. Wi-Fi passwords are used only for the simulated connection attempt. No requests reach a camera, network, email service, Arduino, ESP32, or Firebase.
+
+Firebase Authentication can implement `AuthRepository`. An authenticated backend must enforce ownership for telemetry, provisioning, and commands. Production pairing requires secure proof of control of the physical device, replay protection, and backend authorization. An ESP32 adapter can implement `ProvisioningService` once its transport, credential handling, and confirmation protocol are defined.

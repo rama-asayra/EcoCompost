@@ -161,7 +161,13 @@ class EcoSensorCard extends StatelessWidget {
           Text.rich(
             TextSpan(
               text: value!,
-              style: EcoType.value,
+              style: EcoType.value.copyWith(
+                color: switch (status?.status) {
+                  EcoStatus.warning => EcoStatus.warning.style.$2,
+                  EcoStatus.fault => EcoStatus.fault.style.$2,
+                  _ => null,
+                },
+              ),
               children: [
                 if (unit != null) TextSpan(text: ' $unit', style: EcoType.unit),
               ],

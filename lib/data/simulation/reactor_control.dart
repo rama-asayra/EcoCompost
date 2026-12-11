@@ -9,6 +9,10 @@ class ReactorControl {
   final _latched = <ControlReason>{};
 
   void reset() => _latched.clear();
+  Iterable<ControlReason> get latched => _latched;
+  void restore(Iterable<ControlReason> reasons) => _latched
+    ..clear()
+    ..addAll(reasons);
 
   Map<ActuatorKind, List<ControlDemand>> evaluate(
     List<SensorSample> samples, {
