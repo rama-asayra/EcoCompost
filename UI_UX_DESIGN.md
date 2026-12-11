@@ -17,3 +17,9 @@ Inter and Cairo are bundled with their SIL Open Font Licenses in `assets/fonts`.
 `lib/core/design_system` contains the tokens, navigation and responsive shell, cards, feedback states, and modal components. The theme applies to the existing shell and representative cards in Home, Process and Reactor. The existing schematic remains the interactive machine overview.
 
 In a debug build, open **Profile → Design System Showcase** under the simulation settings. Use **العربية** or **English** in the showcase app bar to change its preview language independently. The showcase includes the palette, typography, component states, and interactive detail and confirmation previews.
+
+## Phase 4 entry and device flows
+
+Use the forest-green splash during initialization, then route through the three onboarding steps or restore the appropriate destination. Onboarding, authentication, and device screens use adaptive scrollable layouts, original vector artwork, rounded outlined fields, and the existing EcoCompost palette and Arabic RTL. Onboarding actions sit near the bottom when space permits. Each flow identifies its demo context. The QR preview fills a sample code without opening a camera.
+
+My Devices shows an empty state for new accounts, device-scoped connection and telemetry details, and a clearly labeled demo composter. Pairing confirms the device and its display name before Wi-Fi setup. Retry and cancel remain available for simulated failures. The dashboard keeps its five destinations, shows the device name and ID, and provides a header device switcher and Profile logout. Device cards label simulation and held snapshots explicitly. Sensor warnings follow active controller demands and their reported thresholds.

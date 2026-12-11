@@ -2,8 +2,15 @@ import '../../domain/machine_models.dart';
 import 'simulation_scenario.dart';
 import 'reactor_control.dart';
 
+part 'simulation_checkpoint.dart';
+
 class SimulationEngine {
+  static const sampleLimit = 630;
+  static const eventLimit = 512;
+  static const alertLimit = 80;
+  static const batchLimit = 40;
   SimulationEngine({
+    this.simulatedDeviceId = deviceId,
     this.scenario = SimulationScenario.normal,
     this.parameters = const SimulationParameters(),
     this.capabilities = const DeviceCapabilities(),
@@ -43,6 +50,7 @@ class SimulationEngine {
   }
 
   static const deviceId = 'simulation';
+  final String simulatedDeviceId;
   final SimulationScenario scenario;
   final SimulationParameters parameters;
   final DeviceCapabilities capabilities;
@@ -61,6 +69,8 @@ class SimulationEngine {
   late MachineSnapshot snapshot;
   int step = 0;
   int _nextBatch = 3;
+  int _nextEvent = 1;
+  int _nextAlert = 1;
   String _bufferId = '002';
   String? _reactorId;
   int _reactorAge = 0;
@@ -150,7 +160,7 @@ class SimulationEngine {
     );
     _events.add(
       ProcessEvent(
-        id: 'event-${_events.length + 1}',
+        id: 'event-${_nextEvent++}',
         subsystem: subsystem,
         kind: state == OperatingState.fault
             ? ProcessEventKind.fault
@@ -175,7 +185,7 @@ class SimulationEngine {
     }
     _alerts.add(
       MachineAlert(
-        id: 'alert-${_alerts.length + 1}',
+        id: 'alert-${_nextAlert++}',
         severity: AlertSeverity.warning,
         code: code,
         raisedAt: now,
@@ -469,7 +479,7 @@ class SimulationEngine {
     _updateBatch(batch, BatchStage.discharged, output: weight);
     _events.add(
       ProcessEvent(
-        id: 'event-${_events.length + 1}',
+        id: 'event-${_nextEvent++}',
         kind: ProcessEventKind.discharge,
         subsystem: Subsystem.output,
         batchId: id,
@@ -710,7 +720,7 @@ class SimulationEngine {
       final trigger = pending.demands.firstOrNull;
       _events.add(
         ProcessEvent(
-          id: 'event-${_events.length + 1}',
+          id: 'event-${_nextEvent++}',
           kind: ProcessEventKind.automaticAction,
           subsystem: Subsystem.reactor,
           batchId: batchId,
@@ -764,8 +774,34 @@ class SimulationEngine {
     _actuators[kind] = state;
   }
 
+  void _boundHistory() {
+    if (_history.length > sampleLimit) {
+      _history.removeRange(0, _history.length - sampleLimit);
+    }
+    if (_events.length > eventLimit) {
+      _events.removeRange(0, _events.length - eventLimit);
+    }
+    while (_alerts.length > alertLimit) {
+      final oldestResolved = _alerts.indexWhere(
+        (alert) => alert.resolvedAt != null,
+      );
+      if (oldestResolved < 0) break;
+      _alerts.removeAt(oldestResolved);
+    }
+    if (_batches.length > batchLimit) {
+      final oldest = _batches.keys
+          .where((id) => id != _bufferId && id != _reactorId)
+          .take(_batches.length - batchLimit)
+          .toList();
+      for (final id in oldest) {
+        _batches.remove(id);
+      }
+    }
+  }
+
   void _publish({bool recordSamples = true}) {
     if (!_publishing) {
+      _boundHistory();
       final previous = snapshot;
       final stale =
           now.difference(previous.observedAt).inSeconds >=
@@ -781,7 +817,7 @@ class SimulationEngine {
         );
       }
       snapshot = MachineSnapshot(
-        deviceId: deviceId,
+        deviceId: simulatedDeviceId,
         source: DataSource.simulated,
         observedAt: previous.observedAt,
         subsystems: previous.subsystems,
@@ -826,8 +862,9 @@ class SimulationEngine {
     } else {
       _resolve('sensor_unavailable');
     }
+    _boundHistory();
     snapshot = MachineSnapshot(
-      deviceId: deviceId,
+      deviceId: simulatedDeviceId,
       source: DataSource.simulated,
       observedAt: now,
       subsystems: _states,
@@ -837,7 +874,7 @@ class SimulationEngine {
       events: _events,
       alerts: _alerts,
       bufferCapacityGrams: parameters.capacityGrams,
-      recentSamples: _history.reversed.take(630).toList().reversed,
+      recentSamples: _history,
       classification: _classification,
       conveyor: switch (_reason(Subsystem.intake)) {
         'conveying' => ConveyorDirection.forward,

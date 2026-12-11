@@ -11,6 +11,8 @@ The Android and iOS projects already exist. Android runs require the Android SDK
 
 ## Try the simulation in Chrome
 
+Sign in and open a composter dashboard from My Devices before starting this walkthrough.
+
 1. On Home, confirm reactor batch `001` and buffer batch `002`. Open Process or tap a machine component to inspect live subsystem status.
 2. In Profile, choose a scenario. Use the run switch to pause or resume, select 1×, 2× or 4× speed, or reset the selected scenario.
 3. For **Unconfirmed transfer and retry** or **Dosing timeout**, let the fault appear in Process. In Profile, select **Retry preparation** while running. Watch the command progress and check batch ownership in Home or History.
@@ -18,3 +20,32 @@ The Android and iOS projects already exist. Android runs require the Android SDK
 5. Compare **Completion without verified maturity** with **Verified readiness and discharge**. Check the readiness criteria, then expand batch `001` in History for its output weight and events.
 
 The simulation starts from a fixed UTC clock. At 1× it advances one simulated second per wall-clock second. Durations, capacities, dose ratios, temperature patterns and setpoints are accelerated fixtures. See [the project specification](PROJECT_SPEC.md) and [state-machine requirements](STATE_MACHINE.md).
+
+## Try the Phase 4 journey in Chrome
+
+1. Run `flutter pub get` and `flutter run -d chrome`. On a fresh browser profile, review the three onboarding pages, use Back or Skip, and switch between English and Arabic using the language button.
+2. Select **Fill demo credentials**, then **Sign in**, or create a demo account with a sample address and an eight-character password. To try the built-in account manually, use `demo@example.test` and `EcoDemo123`. Try an incorrect password or preview **Forgot password?**. The preview sends no email and changes no password.
+3. **My Devices** starts empty. Select **Add demo composter**, open its details, and select **Open dashboard** to use the existing simulation walkthrough. In **Profile**, use **Switch device** to return to the device list.
+4. Select **Add device**. Use **QR pairing preview → Use sample code**, or enter `ECO-001`, `ECO-002`, or `ECO-003`. Try an unfamiliar code for invalid input, a paired code for duplicate pairing, or `ECO-TIMEOUT` for a timeout.
+5. Name the discovered device and confirm to open Wi-Fi setup. Select **Demo network** and enter `compost123`. Try another password, **Unavailable network example**, or **Timeout example** to see failures and retry. For manual entry, use `EcoCompost Demo`. On the success screen, choose **Open dashboard** or **Back to My Devices**.
+6. Open device details to rename or remove a device. Open two dashboards and choose different scenarios in **Profile**. On **Farm Composter**, choose **High temperature**, check the warnings in Home and Reactor, set speed to 4×, and pause. Open another dashboard with a different scenario, then switch back. Confirm that the device name and ID stay visible when moving between tabs.
+7. Reload the same Chrome tab and verify your profile, language, and both devices. Check that My Devices shows the last recorded batches and labels the snapshot as recorded. Open Farm Composter, confirm the scenario, speed, History, and paused timestamp, then resume. Log out and sign back into the same registered account. Remove one device and refresh again to confirm it stays removed.
+
+### Local persistence
+
+Storage is scoped to the browser origin or native app installation. For a stable Chrome origin across development runs, use `flutter run -d chrome --web-port 8080`. Separate browser profiles and ports have separate storage.
+
+`DemoPreferences` abstracts the local key-value store. `DemoStore` encodes version-1 JSON envelopes for accounts, the active session, the device registry, and per-account/per-device checkpoints. Onboarding and language use simple preference keys. Invalid sessions, including earlier demo sessions without a stored profile, return to sign-in. Malformed or unsupported records are ignored. A failed device-registry write rolls the in-process mutation back.
+
+Up to eight registered demo accounts and one built-in account are supported. Registered account verifiers use PBKDF2-HMAC-SHA-256 with 120,000 iterations and a unique random 16-byte salt. The built-in demo credentials are public. Local storage is user-controlled and the demo session and ownership checks provide no production security. Passwords and Wi-Fi credentials are never stored in plaintext.
+
+Each device checkpoint preserves the simulated clock, scenario, run and speed preferences, control latches, pending automatic actions, and bounded history. Retention covers 40 batch records, 512 process events, 80 alerts, and 630 individual sensor samples per device. Active batches remain available. A suspended simulator does not catch up while closed. Restored values are labeled as last recorded until a new tick. Unfinished mock retry command submissions can be issued again after reload.
+
+Storage holds the latest successfully written checkpoints in one browser profile. Clearing browser storage, private browsing, another origin, or storage quota limits can affect retention. Concurrent editing from multiple tabs is outside the demo scope.
+
+### Integration boundaries
+
+- `AuthRepository` abstracts login, registration, reset preview, restoration, and logout. `AuthenticationController` tracks session state and expiry. Firebase Authentication can replace the mock repository while the app keeps the same typed session states.
+- `DeviceRepository` and `DeviceManagementController` scope device lookup and mutation to the demo account. Local device relationships and checkpoints are scoped by account and device. A production backend must authenticate the caller and authorize ownership independently of these frontend checks.
+- `ProvisioningService` is the future ESP32 provisioning seam. The mock never accesses networks or persists or logs Wi-Fi passwords. Production pairing needs proof of device control and backend authorization before claiming ownership.
+- Firebase, real email delivery, physical device discovery, and cloud batch storage are outside this phase.

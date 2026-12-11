@@ -38,6 +38,21 @@ ThemeData buildEcoTheme({required Locale locale}) {
       foregroundColor: EcoColors.ink,
       surfaceTintColor: Colors.transparent,
     ),
+    inputDecorationTheme: const InputDecorationThemeData(
+      filled: true,
+      fillColor: EcoColors.surface,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(16)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(16)),
+        borderSide: BorderSide(color: EcoColors.muted),
+      ),
+      contentPadding: EdgeInsets.symmetric(
+        horizontal: EcoSpace.md,
+        vertical: EcoSpace.md,
+      ),
+    ),
     cardTheme: const CardThemeData(
       color: EcoColors.surface,
       elevation: 1,

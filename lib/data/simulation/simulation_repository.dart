@@ -18,12 +18,27 @@ class RetryPreparationCommand implements MachineCommand {
 
 class SimulationRepository implements MachineRepository, CommandRepository {
   SimulationRepository({
+    this.deviceId = SimulationEngine.deviceId,
     this.parameters = const SimulationParameters(),
     this.capabilities = const DeviceCapabilities(),
+    Map<String, dynamic>? checkpoint,
   }) {
+    if (checkpoint != null) {
+      try {
+        _engine = _newEngine(
+          SimulationScenario.values.byName(checkpoint['scenario'] as String),
+        );
+        _engine.restoreCheckpoint(checkpoint);
+        restored = true;
+        return;
+      } on Object {
+        // The local checkpoint is optional and may be corrupted.
+      }
+    }
     reset();
   }
 
+  final String deviceId;
   final SimulationParameters parameters;
   final DeviceCapabilities capabilities;
   final _snapshots = StreamController<MachineSnapshot>.broadcast(sync: true);
@@ -31,6 +46,8 @@ class SimulationRepository implements MachineRepository, CommandRepository {
   final _commands = <String, MachineCommand>{};
   final _latest = <String, CommandResult>{};
   late SimulationEngine _engine;
+  bool restored = false;
+  Map<String, dynamic> checkpoint() => _engine.checkpoint();
 
   MachineSnapshot get snapshot => _engine.snapshot;
   SimulationScenario get scenario => _engine.scenario;
@@ -40,17 +57,20 @@ class SimulationRepository implements MachineRepository, CommandRepository {
       _record(command.id, CommandStatus.failed, 'simulation_reset');
     }
     _commands.clear();
-    _engine = SimulationEngine(
-      scenario: scenario,
-      parameters: parameters,
-      capabilities: switch (scenario) {
-        SimulationScenario.lowOxygen || SimulationScenario.oxygenUnavailable =>
-          const DeviceCapabilities(oxygenInstalled: true),
-        _ => capabilities,
-      },
-    );
+    _engine = _newEngine(scenario);
     _snapshots.add(snapshot);
   }
+
+  SimulationEngine _newEngine(SimulationScenario scenario) => SimulationEngine(
+    simulatedDeviceId: deviceId,
+    scenario: scenario,
+    parameters: parameters,
+    capabilities: switch (scenario) {
+      SimulationScenario.lowOxygen || SimulationScenario.oxygenUnavailable =>
+        const DeviceCapabilities(oxygenInstalled: true),
+      _ => capabilities,
+    },
+  );
 
   void advance() {
     _engine.advance();
@@ -74,7 +94,7 @@ class SimulationRepository implements MachineRepository, CommandRepository {
   }
 
   void _checkDevice(String deviceId) {
-    if (deviceId != SimulationEngine.deviceId) {
+    if (deviceId != this.deviceId) {
       throw ArgumentError.value(
         deviceId,
         'deviceId',
@@ -141,6 +161,13 @@ class SimulationRepository implements MachineRepository, CommandRepository {
       reasonCode: reason,
     );
     _latest[id] = result;
+    if (_latest.length > 256) {
+      final old = _latest.keys.firstWhere(
+        (key) => !_commands.containsKey(key) && key != id,
+        orElse: () => id,
+      );
+      if (old != id) _latest.remove(old);
+    }
     _results.add(result);
     return result;
   }

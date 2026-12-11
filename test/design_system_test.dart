@@ -1,4 +1,3 @@
-import 'package:ecocompost/app/eco_app.dart';
 import 'package:ecocompost/core/design_system/components.dart';
 import 'package:ecocompost/core/design_system/shell.dart';
 import 'package:ecocompost/core/design_system/tokens.dart';
@@ -7,6 +6,8 @@ import 'package:ecocompost/features/design_showcase/design_showcase.dart';
 import 'package:ecocompost/l10n/eco_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/dashboard_test_app.dart';
 
 Widget host(Widget child, {String language = 'en', double scale = 1}) {
   final locale = Locale(language);
@@ -148,7 +149,7 @@ void main() {
       resize(tester, const Size(320, 680));
       tester.platformDispatcher.textScaleFactorTestValue = 2.1;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      await tester.pumpWidget(const EcoApp());
+      await tester.pumpWidget(const DashboardTestApp());
       await tester.pump();
       expect(find.byType(NavigationDestination), findsNWidgets(5));
       expect(tester.takeException(), isNull);

@@ -1,14 +1,15 @@
-import 'package:ecocompost/app/eco_app.dart';
 import 'package:ecocompost/data/simulation/simulation_engine.dart';
 import 'package:ecocompost/data/simulation/simulation_scenario.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/dashboard_test_app.dart';
+
 void main() {
   testWidgets('oxygen chart and readout follow the installed capability', (
     tester,
   ) async {
-    await tester.pumpWidget(const EcoApp());
+    await tester.pumpWidget(const DashboardTestApp());
     final reactor = find.widgetWithText(NavigationDestination, 'Reactor');
     await tester.tap(reactor);
     await tester.pumpAndSettle();
@@ -45,7 +46,7 @@ void main() {
     tester,
   ) async {
     final expected = SimulationEngine()..advance();
-    await tester.pumpWidget(const EcoApp());
+    await tester.pumpWidget(const DashboardTestApp());
     await tester.pump(const Duration(seconds: 1));
 
     final temperature = expected.snapshot.samples.first.value!;
@@ -69,7 +70,7 @@ void main() {
   testWidgets('shows all five tabs and opens process stage details', (
     tester,
   ) async {
-    await tester.pumpWidget(const EcoApp());
+    await tester.pumpWidget(const DashboardTestApp());
 
     expect(find.text('Machine overview'), findsOneWidget);
     for (final label in ['Home', 'Process', 'Reactor', 'History', 'Profile']) {
@@ -88,7 +89,7 @@ void main() {
   });
 
   testWidgets('switches to Arabic and applies RTL direction', (tester) async {
-    await tester.pumpWidget(const EcoApp());
+    await tester.pumpWidget(const DashboardTestApp());
     await tester.tap(find.widgetWithText(NavigationDestination, 'Profile'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('العربية'));

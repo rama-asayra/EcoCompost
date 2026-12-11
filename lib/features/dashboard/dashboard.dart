@@ -15,16 +15,28 @@ import '../machine_twin/machine_painter.dart';
 import '../reactor/trend_painter.dart';
 
 class Dashboard extends StatefulWidget {
-  const Dashboard({super.key, required this.ar, required this.toggle});
+  const Dashboard({
+    super.key,
+    required this.ar,
+    required this.toggle,
+    this.controller,
+    this.onSwitchDevice,
+    this.onLogout,
+    this.deviceName,
+    this.deviceId,
+  });
   final bool ar;
   final VoidCallback toggle;
+  final SimulationController? controller;
+  final VoidCallback? onSwitchDevice, onLogout;
+  final String? deviceName, deviceId;
   @override
   State<Dashboard> createState() => _DashboardState();
 }
 
 class _DashboardState extends State<Dashboard> {
   int page = 0;
-  final demo = SimulationController();
+  late final demo = widget.controller ?? SimulationController();
   MachineSnapshot get snapshot => demo.snapshot;
   SubsystemState stage(int i) => snapshot.subsystems[Subsystem.values[i]]!;
   bool active(int i) => stage(i).state == OperatingState.active;
@@ -103,7 +115,7 @@ class _DashboardState extends State<Dashboard> {
 
   @override
   void dispose() {
-    demo.dispose();
+    if (widget.controller == null) demo.dispose();
     super.dispose();
   }
 
@@ -113,6 +125,10 @@ class _DashboardState extends State<Dashboard> {
     final readingSample = sample(id);
     final hasValue = readingSample?.value != null;
     final telemetry = snapshot.telemetry;
+    final held = demo.isHeld;
+    final warning = readingSample == null
+        ? null
+        : _sensorWarning(readingSample);
     final source = readingSample?.quality == SampleQuality.simulated
         ? strings.simulatedReading
         : strings.measuredReading;
@@ -135,11 +151,27 @@ class _DashboardState extends State<Dashboard> {
         ),
         TelemetryStatus.disconnected => EcoStatusChip(
           status: EcoStatus.disconnected,
-          label: strings.deviceDisconnected,
+          label: strings.simulatedOffline,
         ),
         TelemetryStatus.live when !hasValue => EcoStatusChip(
-          status: EcoStatus.unavailable,
+          status:
+              readingSample?.quality == SampleQuality.unavailable &&
+                  snapshot.alerts.any(
+                    (alert) =>
+                        alert.code == 'sensor_unavailable' &&
+                        alert.resolvedAt == null,
+                  )
+              ? EcoStatus.fault
+              : EcoStatus.unavailable,
           label: sensorReading(id),
+        ),
+        TelemetryStatus.live when held => EcoStatusChip(
+          status: EcoStatus.stale,
+          label: strings.heldTelemetry,
+        ),
+        TelemetryStatus.live when warning != null => EcoStatusChip(
+          status: EcoStatus.warning,
+          label: warning,
         ),
         TelemetryStatus.live => EcoStatusChip(
           status: readingSample?.quality == SampleQuality.simulated
@@ -148,8 +180,47 @@ class _DashboardState extends State<Dashboard> {
           label: source,
         ),
       },
-      detail: telemetry == TelemetryStatus.live || !hasValue ? null : source,
+      detail:
+          hasValue &&
+              (telemetry != TelemetryStatus.live || held || warning != null)
+          ? source
+          : null,
     );
+  }
+
+  String? _sensorWarning(SensorSample sample) {
+    final value = sample.value;
+    if (value == null) return null;
+    for (final actuator in snapshot.actuators) {
+      for (final demand in actuator.demands) {
+        final trigger = demand.reading;
+        final threshold = demand.threshold;
+        if (trigger == null || threshold == null) continue;
+        if (trigger.sensorId != sample.sensorId &&
+            !(trigger.kind == SensorKind.temperature &&
+                sample.kind == SensorKind.temperature)) {
+          continue;
+        }
+        final reason = demand.reason;
+        if (switch (reason) {
+          ControlReason.highTemperature ||
+          ControlReason.highAmmonia => value > threshold,
+          ControlReason.lowTemperature ||
+          ControlReason.lowMoisture ||
+          ControlReason.lowOxygen => value < threshold,
+          _ => false,
+        }) {
+          return switch (reason) {
+            ControlReason.highTemperature => strings.highTemperature,
+            ControlReason.highAmmonia => strings.highAmmonia,
+            ControlReason.lowMoisture => strings.lowMoisture,
+            ControlReason.lowOxygen => strings.lowOxygen,
+            _ => strings.lowTemperature,
+          };
+        }
+      }
+    }
+    return null;
   }
 
   Widget pair(String a, String b) => Padding(
@@ -772,7 +843,15 @@ class _DashboardState extends State<Dashboard> {
         ),
         pair(strings.connection, strings.simulationOnly),
         controls(),
-        Text(strings.accountAndDevicePairingWillBeAddedWithFirebase),
+        if (widget.deviceName != null)
+          pair(strings.deviceName, widget.deviceName!),
+        if (widget.onSwitchDevice != null)
+          EcoSecondaryButton(
+            label: strings.switchDevice,
+            onPressed: widget.onSwitchDevice,
+          ),
+        if (widget.onLogout != null)
+          TextButton(onPressed: widget.onLogout, child: Text(strings.signOut)),
       ],
     ),
   );
@@ -782,8 +861,14 @@ class _DashboardState extends State<Dashboard> {
     builder: (context, _) => EcoScaffold(
       appBar: EcoAppBar(
         brand: true,
-        title: strings.appName,
+        title: widget.deviceName ?? strings.appName,
         actions: [
+          if (widget.onSwitchDevice != null)
+            IconButton(
+              tooltip: strings.switchDevice,
+              icon: const Icon(Icons.swap_horiz),
+              onPressed: widget.onSwitchDevice,
+            ),
           IconButton(
             icon: const Icon(Icons.notifications_outlined),
             tooltip: strings.notifications,
@@ -837,8 +922,14 @@ class _DashboardState extends State<Dashboard> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           EcoConnectionBanner(
-            title: strings.simulationNotConnectedToHardware,
+            title: widget.deviceId == null
+                ? strings.simulationNotConnectedToHardware
+                : '${strings.simulationOnly} · ${strings.labelValue(strings.deviceIdLabel, '\u2066${widget.deviceId}\u2069')}',
             status: switch (snapshot.telemetry) {
+              TelemetryStatus.live when demo.isHeld => EcoStatusChip(
+                status: EcoStatus.stale,
+                label: strings.heldTelemetry,
+              ),
               TelemetryStatus.live => EcoStatusChip(
                 status: EcoStatus.simulated,
                 label: strings.simulatedTelemetryLive,
@@ -849,7 +940,7 @@ class _DashboardState extends State<Dashboard> {
               ),
               TelemetryStatus.disconnected => EcoStatusChip(
                 status: EcoStatus.disconnected,
-                label: strings.deviceDisconnected,
+                label: strings.simulatedOffline,
               ),
             },
             timestamp: strings.lastReadingAt(clock(snapshot.observedAt)),
