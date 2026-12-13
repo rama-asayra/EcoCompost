@@ -23,3 +23,9 @@ In a debug build, open **Profile → Design System Showcase** under the simulati
 Use the forest-green splash during initialization, then route through the three onboarding steps or restore the appropriate destination. Onboarding, authentication, and device screens use adaptive scrollable layouts, original vector artwork, rounded outlined fields, and the existing EcoCompost palette and Arabic RTL. Onboarding actions sit near the bottom when space permits. Each flow identifies its demo context. The QR preview fills a sample code without opening a camera.
 
 My Devices shows an empty state for new accounts, device-scoped connection and telemetry details, and a clearly labeled demo composter. Pairing confirms the device and its display name before Wi-Fi setup. Retry and cancel remain available for simulated failures. The dashboard keeps its five destinations, shows the device name and ID, and provides a header device switcher and Profile logout. Device cards label simulation and held snapshots explicitly. Sensor warnings follow active controller demands and their reported thresholds.
+
+## Phase 5 Home dashboard
+
+Home prioritizes the selected device, telemetry provenance and freshness, a snapshot-derived machine summary, and separate buffer and reactor batch cards. Collection progress uses the configured organic preparation target. Reactor maturity is a separate verification status. Device shortcuts open the existing tabs and notification preview. The schematic and its component interactions are retained.
+
+The reactor grid shows two temperature probes, moisture, NH₃, and reactor load cells. Optional oxygen is listed beneath the grid when uninstalled and shown as a sensor card when fitted. Concurrent activity combines subsystem states with actuator requests and confirmations. Warnings and recent automatic actions use recorded alerts, control demands, and command outcomes. The shared fan appears once in the active actuator list.

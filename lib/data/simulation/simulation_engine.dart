@@ -92,12 +92,13 @@ class SimulationEngine {
   BatchRecord get _buffer => _batches[_bufferId]!;
   String _reason(Subsystem subsystem) => _states[subsystem]!.reasonCode!;
   bool get _preparing => _buffer.stage != BatchStage.collecting;
+  double get _preparationTarget => scenario == SimulationScenario.capacity
+      ? parameters.capacityGrams
+      : parameters.preparationGrams;
+
   bool get _preparationDue {
-    final target = scenario == SimulationScenario.capacity
-        ? parameters.capacityGrams
-        : parameters.preparationGrams;
     final weight = _buffer.organicGrams!;
-    return weight >= target ||
+    return weight >= _preparationTarget ||
         weight + parameters.portionGrams > parameters.capacityGrams;
   }
 
@@ -833,6 +834,7 @@ class SimulationEngine {
         readiness: previous.readiness,
         capabilities: capabilities,
         bufferCapacityGrams: parameters.capacityGrams,
+        preparationTargetGrams: _preparationTarget,
       );
       return;
     }
@@ -874,6 +876,7 @@ class SimulationEngine {
       events: _events,
       alerts: _alerts,
       bufferCapacityGrams: parameters.capacityGrams,
+      preparationTargetGrams: _preparationTarget,
       recentSamples: _history,
       classification: _classification,
       conveyor: switch (_reason(Subsystem.intake)) {

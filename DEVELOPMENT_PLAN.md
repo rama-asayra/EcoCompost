@@ -22,6 +22,10 @@ Introduce the EcoCompost brand, shared tokens and Flutter components, bundled En
 
 Implement startup routing, bilingual onboarding, mock authentication, account-scoped devices, simulated pairing and Wi-Fi, and independent device dashboards. The Phase 4 refinement adds versioned local profiles, owned devices, and bounded simulator checkpoints. The 45 pre-refinement tests remain in the suite, with new restart, isolation, warning, and accessibility coverage. Review the Chrome path in README.md before starting the next phase.
 
+## Phase 5 · Home dashboard
+
+Extract a read-only Home projection and dedicated widgets for device telemetry, machine summary, concurrent batches, reactor conditions, activity, and warnings. Preserve dashboard navigation, the existing schematic, device isolation, and simulation safety rules. Review the Chrome walkthrough on port 8081 before starting Phase 6.
+
 ## Subsequent phases
 
 Build the state-driven digital twin and complete process and reactor views. Expand alerts, history, analytics and maintenance with English and Arabic coverage. Schedule real hardware and Firebase integration after protocol and interlock review.

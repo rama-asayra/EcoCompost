@@ -250,6 +250,7 @@ class MachineSnapshot {
     Iterable<ActuatorState> actuators = const [],
     this.telemetry = TelemetryStatus.live,
     this.bufferCapacityGrams,
+    this.preparationTargetGrams,
     Iterable<ProcessEvent> events = const [],
     Iterable<MachineAlert> alerts = const [],
     Iterable<SensorSample> recentSamples = const [],
@@ -274,7 +275,7 @@ class MachineSnapshot {
   final List<SensorSample> samples;
   final List<ActuatorState> actuators;
   final TelemetryStatus telemetry;
-  final double? bufferCapacityGrams;
+  final double? bufferCapacityGrams, preparationTargetGrams;
   final List<ProcessEvent> events;
   final List<MachineAlert> alerts;
   final List<SensorSample> recentSamples;

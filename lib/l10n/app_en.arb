@@ -381,5 +381,45 @@
   "deviceCountLabel": "Devices",
   "composterType": "Aerobic composter",
   "profileWelcome": "Welcome",
-  "maxPassword": "Use no more than 256 characters."
+  "maxPassword": "Use no more than 256 characters.",
+
+  "homeGreeting": "Welcome, {name}",
+  "homeMachineStatus": "Machine status",
+  "homeWorking": "Machine operating",
+  "homeLiveHardware": "Live device telemetry",
+  "homeRecordedHardware": "Last recorded device snapshot",
+  "homeNoTelemetry": "Telemetry unavailable",
+  "homeActiveBatches": "Active batches",
+  "homeActiveCount": "{count} active operations",
+  "homeIdleDetail": "No operations are running. This view updates when a subsystem reports a change.",
+  "homeRecordedActivity": "Last reported machine activity",
+  "homeBatchHeading": "Batches in the machine",
+  "homeCollectionTarget": "Organic collection target",
+  "homeNoReactorBatch": "No batch in the reactor",
+  "homeEmptyBuffer": "Ready to collect organic material",
+  "homeReactorConditions": "Reactor conditions",
+  "homeOpenReactor": "Reactor monitoring",
+  "homeOpenHistory": "Batch history",
+  "homeOpenNotifications": "Open notifications",
+  "homeAttention": "Needs attention",
+  "homeRecentActions": "Recent automatic actions",
+  "homeNoActions": "No automatic actions have been reported.",
+  "homeNoWarnings": "No warnings in the current snapshot.",
+  "homeMomentRecorded": "Values and activity below are from the last reported snapshot.",
+  "homeNoOperations": "No active or waiting operations",
+  "homeHomeShortcut": "Live process",
+  "@homeGreeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@homeActiveCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  }
 }
