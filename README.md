@@ -4,10 +4,20 @@ With Flutter installed, run the prototype from this directory:
 
 ```
 flutter pub get
-flutter run -d chrome
+flutter run -d chrome --web-port 8081
 ```
 
 The Android and iOS projects already exist. Android runs require the Android SDK and an emulator or connected phone. iOS builds require macOS and Xcode.
+
+## Review the Phase 5 Home dashboard in Chrome
+
+1. Run `flutter pub get` and `flutter run -d chrome --web-port 8081`. Use the same origin to retain demo state. A different port has separate storage.
+2. Sign in with **Fill demo credentials**, add **Demo composter** if needed, and open its dashboard. Check device identity, the simulation badge, the empty buffer, and the occupied reactor. Let the simulation run and confirm that the two batches can coexist.
+3. Use **Profile** to try **Sawdust dosing**, **Blocked transfer**, **High temperature**, **Low moisture**, **High ammonia**, and **Sensor unavailable**. Check the batch cards, Home activity and warnings, and recent actuator confirmations. The shared ventilation fan can list both ammonia ventilation and periodic aeration.
+4. In the default scenario, Home shows oxygen as uninstalled under the sensor cards. Compare **Low oxygen (optional sensor fitted)** and **Oxygen sensor fault (optional sensor fitted)**. Compare **Stale telemetry** and **Device disconnected**. Pause a running simulation and compare its recorded timestamp and label before and after reloading the same tab and reopening the device.
+5. Compare **Completion without verified maturity** with **Verified readiness and discharge**. Use **Batch history** to check the recorded outcome. The buffer progress bar compares organic weight with the configured preparation target.
+6. Use the Home shortcuts to open Process, Reactor, History, and the existing notifications preview. Tap a component in the unchanged schematic to open its stage details. Use the header switcher to compare two devices with different scenarios.
+7. Switch to Arabic in **Profile**. In Chrome mobile mode, check English and Arabic at narrow and wide widths with enlarged text.
 
 ## Try the simulation in Chrome
 
@@ -23,7 +33,7 @@ The simulation starts from a fixed UTC clock. At 1× it advances one simulated s
 
 ## Try the Phase 4 journey in Chrome
 
-1. Run `flutter pub get` and `flutter run -d chrome`. On a fresh browser profile, review the three onboarding pages, use Back or Skip, and switch between English and Arabic using the language button.
+1. Run `flutter pub get` and `flutter run -d chrome --web-port 8081`. On a fresh browser profile, review the three onboarding pages, use Back or Skip, and switch between English and Arabic using the language button.
 2. Select **Fill demo credentials**, then **Sign in**, or create a demo account with a sample address and an eight-character password. To try the built-in account manually, use `demo@example.test` and `EcoDemo123`. Try an incorrect password or preview **Forgot password?**. The preview sends no email and changes no password.
 3. **My Devices** starts empty. Select **Add demo composter**, open its details, and select **Open dashboard** to use the existing simulation walkthrough. In **Profile**, use **Switch device** to return to the device list.
 4. Select **Add device**. Use **QR pairing preview → Use sample code**, or enter `ECO-001`, `ECO-002`, or `ECO-003`. Try an unfamiliar code for invalid input, a paired code for duplicate pairing, or `ECO-TIMEOUT` for a timeout.
@@ -33,7 +43,7 @@ The simulation starts from a fixed UTC clock. At 1× it advances one simulated s
 
 ### Local persistence
 
-Storage is scoped to the browser origin or native app installation. For a stable Chrome origin across development runs, use `flutter run -d chrome --web-port 8080`. Separate browser profiles and ports have separate storage.
+Storage is scoped to the browser origin or native app installation. For a stable Chrome origin across development runs, use `flutter run -d chrome --web-port 8081`. Separate browser profiles and ports have separate storage.
 
 `DemoPreferences` abstracts the local key-value store. `DemoStore` encodes version-1 JSON envelopes for accounts, the active session, the device registry, and per-account/per-device checkpoints. Onboarding and language use simple preference keys. Invalid sessions, including earlier demo sessions without a stored profile, return to sign-in. Malformed or unsupported records are ignored. A failed device-registry write rolls the in-process mutation back.
 

@@ -11,6 +11,9 @@ import '../../data/simulation/simulation_controller.dart';
 import '../../data/simulation/simulation_scenario.dart';
 import '../../domain/machine_models.dart';
 import 'simulation_labels.dart';
+import 'machine_presentation.dart';
+import '../home/home_dashboard.dart';
+import '../home/home_overview.dart';
 import '../machine_twin/machine_painter.dart';
 import '../reactor/trend_painter.dart';
 
@@ -24,12 +27,13 @@ class Dashboard extends StatefulWidget {
     this.onLogout,
     this.deviceName,
     this.deviceId,
+    this.userName,
   });
   final bool ar;
   final VoidCallback toggle;
   final SimulationController? controller;
   final VoidCallback? onSwitchDevice, onLogout;
-  final String? deviceName, deviceId;
+  final String? deviceName, deviceId, userName;
   @override
   State<Dashboard> createState() => _DashboardState();
 }
@@ -47,27 +51,11 @@ class _DashboardState extends State<Dashboard> {
       snapshot.batches.where((batch) => batch.id == id).firstOrNull;
   SensorSample? sample(String id) =>
       snapshot.samples.where((sample) => sample.sensorId == id).firstOrNull;
-  String batchLabel(String? id) {
-    if (id == null) return strings.noValue;
-    final digits = NumberFormat.decimalPattern(strings.localeName);
-    final localizedId = id.replaceAllMapped(
-      RegExp(r'[0-9]'),
-      (match) => digits.format(int.parse(match[0]!)),
-    );
-    return strings.batchIdentifier(localizedId);
-  }
-
-  String number(double value, int digits) => NumberFormat.decimalPatternDigits(
-    locale: strings.localeName,
-    decimalDigits: digits,
-  ).format(value);
-
-  String grams(double? value) => value == null
-      ? strings.noValue
-      : strings.formattedReading(number(value, 0), strings.unitGrams);
-
-  String clock(DateTime time) =>
-      DateFormat.yMMMd(strings.localeName).add_jms().format(time.toLocal());
+  MachinePresentation get labels => MachinePresentation(strings);
+  String batchLabel(String? id) => labels.batchId(id);
+  String number(double value, int digits) => labels.number(value, digits);
+  String grams(double? value) => labels.grams(value);
+  String clock(DateTime time) => labels.clock(time);
 
   String reading(SensorSample? data) {
     final value = data?.value;
@@ -83,35 +71,11 @@ class _DashboardState extends State<Dashboard> {
     SensorUnit.ph => strings.unitPh,
   };
 
-  EcoStatus stageStatus(OperatingState state) => switch (state) {
-    OperatingState.active => EcoStatus.active,
-    OperatingState.completed => EcoStatus.completed,
-    OperatingState.waiting => EcoStatus.waiting,
-    OperatingState.idle => EcoStatus.idle,
-    OperatingState.blocked => EcoStatus.interlocked,
-    OperatingState.fault => EcoStatus.fault,
-    OperatingState.unavailable => EcoStatus.unavailable,
-  };
+  EcoStatus stageStatus(OperatingState state) => operatingStatus(state);
 
   EcoLocalizations get strings => EcoLocalizations.of(context);
-  final icons = [
-    Icons.camera_alt_outlined,
-    Icons.content_cut,
-    Icons.inventory_2_outlined,
-    Icons.grain,
-    Icons.swap_vert,
-    Icons.device_thermostat,
-    Icons.eco_outlined,
-  ];
-  List<String> get names => [
-    strings.aiConveyor,
-    strings.cuttingPress,
-    strings.buffer,
-    strings.sawdustDosing,
-    strings.batchTransfer,
-    strings.reactor,
-    strings.output,
-  ];
+  final icons = Subsystem.values.map(subsystemIcon).toList();
+  List<String> get names => Subsystem.values.map(labels.subsystem).toList();
 
   @override
   void dispose() {
@@ -180,9 +144,10 @@ class _DashboardState extends State<Dashboard> {
           label: source,
         ),
       },
-      detail:
-          hasValue &&
-              (telemetry != TelemetryStatus.live || held || warning != null)
+      detail: !hasValue && telemetry != TelemetryStatus.live
+          ? sensorReading(id)
+          : hasValue &&
+                (telemetry != TelemetryStatus.live || held || warning != null)
           ? source
           : null,
     );
@@ -286,11 +251,7 @@ class _DashboardState extends State<Dashboard> {
     ];
   }
 
-  String maturity(BatchRecord? record) => record == null
-      ? strings.noValue
-      : record.maturity == MaturityStatus.verified
-      ? strings.verifiedSimulated
-      : strings.unverified;
+  String maturity(BatchRecord? record) => labels.maturity(record);
 
   List<(String, String)> get sensorLabels => [
     ('temperature-1', strings.temperatureProbe1),
@@ -310,23 +271,10 @@ class _DashboardState extends State<Dashboard> {
     return reading(current);
   }
 
-  String actuatorLabel(ActuatorKind kind) => switch (kind) {
-    ActuatorKind.mixer => strings.mixer,
-    ActuatorKind.heater => strings.heatingPads,
-    ActuatorKind.waterPump => strings.waterSprayer,
-    ActuatorKind.ventilationFan => strings.ventilationFan,
-  };
+  String actuatorLabel(ActuatorKind kind) => labels.actuator(kind);
 
   String demandLabel(ControlDemand demand) {
-    final reason = switch (demand.reason) {
-      ControlReason.periodicMixing => strings.periodicMixing,
-      ControlReason.periodicAeration => strings.periodicAeration,
-      ControlReason.lowTemperature => strings.lowTemperature,
-      ControlReason.lowMoisture => strings.lowMoisture,
-      ControlReason.highTemperature => strings.highTemperature,
-      ControlReason.highAmmonia => strings.highAmmonia,
-      ControlReason.lowOxygen => strings.lowOxygen,
-    };
+    final reason = labels.controlReason(demand.reason);
     return demand.reading == null
         ? reason
         : strings.labelValue(
@@ -335,13 +283,7 @@ class _DashboardState extends State<Dashboard> {
           );
   }
 
-  String position(ActuatorPosition? value) => switch (value) {
-    ActuatorPosition.on => strings.on,
-    ActuatorPosition.off => strings.off,
-    ActuatorPosition.open => strings.open,
-    ActuatorPosition.closed => strings.closed,
-    null => strings.noValue,
-  };
+  String position(ActuatorPosition? value) => labels.position(value);
 
   void showStage(int i) => EcoDetailSheet.show<void>(
     context,
@@ -666,67 +608,30 @@ class _DashboardState extends State<Dashboard> {
     );
   }
 
-  Widget home() => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      EcoSectionHeader(title: strings.home, subtitle: strings.tagline),
-      EcoGrid(
-        maxColumns: 2,
-        children: [
-          EcoBatchCard(
-            title: strings.bufferBatch,
-            identifier: batchLabel(bufferId),
-            status: EcoStatusChip(
-              status: stageStatus(stage(2).state),
-              label: status(2),
-            ),
-            detail: strings.labelValue(
-              strings.organicWeight,
-              grams(batch(bufferId)?.organicGrams),
-            ),
-          ),
-          EcoBatchCard(
-            title: strings.reactorBatch2,
-            identifier: batchLabel(reactorId),
-            status: EcoStatusChip(
-              status: stageStatus(stage(5).state),
-              label: status(5),
-            ),
-            detail: batch(reactorId) == null
-                ? null
-                : strings.labelValue(
-                    strings.organicWeight,
-                    grams(batch(reactorId)?.organicGrams),
-                  ),
-          ),
-          sensorCard('buffer-weight', strings.organicWaste),
-          sensorCard('temperature-1', strings.temperature),
-        ],
-      ),
-      twin(),
-      panel(
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              strings.currentlyHappening,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            TextButton(
-              onPressed: () => setState(() => page = 1),
-              child: Text(strings.viewAllProcesses),
-            ),
-            ...List.generate(
-              7,
-              (i) => active(i)
-                  ? pair(names[i], status(i))
-                  : const SizedBox.shrink(),
-            ),
-          ],
-        ),
-      ),
-    ],
+  HomeOverview get overview => HomeOverview(snapshot, held: demo.isHeld);
+
+  void _navigate(HomeShortcut shortcut) {
+    switch (shortcut) {
+      case HomeShortcut.process:
+        setState(() => page = 1);
+      case HomeShortcut.reactor:
+        setState(() => page = 2);
+      case HomeShortcut.history:
+        setState(() => page = 3);
+      case HomeShortcut.notifications:
+        _showNotifications();
+    }
+  }
+
+  Widget home() => HomeDashboard(
+    overview: overview,
+    schematic: twin(),
+    sensorBuilder: sensorCard,
+    onNavigate: _navigate,
+    onStage: (subsystem) => showStage(subsystem.index),
+    userName: widget.userName,
   );
+
   Widget controls() => panel(
     Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -855,10 +760,55 @@ class _DashboardState extends State<Dashboard> {
       ],
     ),
   );
+  void _showNotifications() => showDialog(
+    context: context,
+    builder: (_) => ListenableBuilder(
+      listenable: demo,
+      builder: (context, _) => AlertDialog(
+        title: Text(strings.notifications),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (snapshot.alerts.isEmpty)
+                EcoEmptyState(title: strings.noAlerts),
+              for (final alert in snapshot.alerts.reversed)
+                EcoAlertCard(
+                  title: simulationLabel(alert.code, strings),
+                  message: alert.batchId == null
+                      ? null
+                      : strings.labelValue(
+                          strings.batch,
+                          batchLabel(alert.batchId),
+                        ),
+                  timestamp: clock(alert.raisedAt),
+                  status: switch (alert.severity) {
+                    AlertSeverity.information => EcoStatusChip(
+                      status: EcoStatus.idle,
+                      label: strings.notifications,
+                    ),
+                    AlertSeverity.warning => EcoStatusChip(
+                      status: EcoStatus.warning,
+                      label: strings.warningStatus,
+                    ),
+                    AlertSeverity.critical => EcoStatusChip(
+                      status: EcoStatus.fault,
+                      label: strings.faultStatus,
+                    ),
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: demo,
     builder: (context, _) => EcoScaffold(
+      scrollKey: PageStorageKey((snapshot.deviceId, page)),
       appBar: EcoAppBar(
         brand: true,
         title: widget.deviceName ?? strings.appName,
@@ -870,80 +820,21 @@ class _DashboardState extends State<Dashboard> {
               onPressed: widget.onSwitchDevice,
             ),
           IconButton(
-            icon: const Icon(Icons.notifications_outlined),
-            tooltip: strings.notifications,
-            onPressed: () => showDialog(
-              context: context,
-              builder: (_) => ListenableBuilder(
-                listenable: demo,
-                builder: (context, _) => AlertDialog(
-                  title: Text(strings.notifications),
-                  content: SingleChildScrollView(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (snapshot.alerts.isEmpty)
-                          EcoEmptyState(title: strings.noAlerts),
-                        for (final alert in snapshot.alerts.reversed)
-                          EcoAlertCard(
-                            title: simulationLabel(alert.code, strings),
-                            message: alert.batchId == null
-                                ? null
-                                : strings.labelValue(
-                                    strings.batch,
-                                    batchLabel(alert.batchId),
-                                  ),
-                            timestamp: clock(alert.raisedAt),
-                            status: switch (alert.severity) {
-                              AlertSeverity.information => EcoStatusChip(
-                                status: EcoStatus.idle,
-                                label: strings.notifications,
-                              ),
-                              AlertSeverity.warning => EcoStatusChip(
-                                status: EcoStatus.warning,
-                                label: strings.warningStatus,
-                              ),
-                              AlertSeverity.critical => EcoStatusChip(
-                                status: EcoStatus.fault,
-                                label: strings.faultStatus,
-                              ),
-                            },
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+            icon: Badge(
+              isLabelVisible: overview.openAlerts.isNotEmpty,
+              child: const Icon(Icons.notifications_outlined),
             ),
+            tooltip: strings.notifications,
+            onPressed: _showNotifications,
           ),
         ],
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          EcoConnectionBanner(
-            title: widget.deviceId == null
-                ? strings.simulationNotConnectedToHardware
-                : '${strings.simulationOnly} · ${strings.labelValue(strings.deviceIdLabel, '\u2066${widget.deviceId}\u2069')}',
-            status: switch (snapshot.telemetry) {
-              TelemetryStatus.live when demo.isHeld => EcoStatusChip(
-                status: EcoStatus.stale,
-                label: strings.heldTelemetry,
-              ),
-              TelemetryStatus.live => EcoStatusChip(
-                status: EcoStatus.simulated,
-                label: strings.simulatedTelemetryLive,
-              ),
-              TelemetryStatus.stale => EcoStatusChip(
-                status: EcoStatus.stale,
-                label: strings.staleTelemetry,
-              ),
-              TelemetryStatus.disconnected => EcoStatusChip(
-                status: EcoStatus.disconnected,
-                label: strings.simulatedOffline,
-              ),
-            },
-            timestamp: strings.lastReadingAt(clock(snapshot.observedAt)),
+          DashboardTelemetryHeader(
+            overview: overview,
+            deviceId: widget.deviceId ?? snapshot.deviceId,
           ),
           const SizedBox(height: EcoSpace.xs),
           [home, process, reactor, history, settings][page](),

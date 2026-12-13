@@ -8,6 +8,8 @@ Preserve IDs across telemetry and history. Identify sensor kind, unit and qualit
 
 Command results correlate by command ID and distinguish requested, acknowledged, executed, rejected, failed and timed out. Acknowledgement records receipt. Execution requires authoritative evidence. Hardware rejects unsafe requests locally. No transport or cloud implementation is included in this foundation.
 
+The optional preparation target is an adapter-supplied snapshot value in grams. Home uses it to show buffer collection progress, independently of biological maturity.
+
 ## Simulation adapter
 
 The repository replays the latest snapshot and publishes updates from a deterministic engine. It keeps batch events and sensor history in memory for the selected scenario. Snapshots carry a bounded recent sample window for charts, alerts, and readiness criteria. Stale and disconnected scenarios preserve the last reported source timestamp and values. An unavailable sample carries a fresh timestamp and no value. Retry is a simulation capability with correlated request, acknowledgement, and disposition. Duplicate IDs replay the latest disposition, and reset fails pending requests.

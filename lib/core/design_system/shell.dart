@@ -56,10 +56,12 @@ class EcoScaffold extends StatelessWidget {
     required this.body,
     this.appBar,
     this.navigation,
+    this.scrollKey,
   });
   final Widget body;
   final PreferredSizeWidget? appBar;
   final Widget? navigation;
+  final Key? scrollKey;
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: appBar,
@@ -72,6 +74,7 @@ class EcoScaffold extends StatelessWidget {
               ? EcoSpace.xl
               : EcoSpace.md;
           return ListView(
+            key: scrollKey,
             padding: EdgeInsets.all(padding),
             children: [
               Center(

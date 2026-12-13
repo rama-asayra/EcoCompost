@@ -326,6 +326,7 @@ class _EcoAppState extends State<EcoApp> with WidgetsBindingObserver {
           toggle: _toggleLanguage,
           controller: _simulations[(_ownerId, device.id)]!,
           deviceName: device.name,
+          userName: state.session.user.name,
           deviceId: device.id,
           onSwitchDevice: _exitDeviceFlow,
           onLogout: _logout,

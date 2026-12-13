@@ -14,6 +14,10 @@ Phase 2 uses one simulated second per step, an 800 g buffer capacity, a 600 g pr
 
 The simulator uses provisional 10-step mixing and 12-step ventilation intervals with 3-step run windows, 2-step minimum confirmed ON and OFF durations, and an exponential sensor filter with coefficient 0.5. Control thresholds, hysteresis, and separate discharge criteria are configurable in `SimulationParameters`. Optional oxygen can be required by an explicit discharge policy. Its readiness status stays unmeasured when absent.
 
+## Phase 5 Home monitoring
+
+Home presents the selected device, source and freshness, parallel batch ownership, organic collection progress, reactor conditions, concurrent operations, and automatic control outcomes from the same device snapshot as Process and Reactor. Readiness verification is separate from organic collection progress. Phase 5 adds the simulator's effective organic preparation target to its snapshot without changing transition rules or checkpoint format.
+
 ## Unresolved
 
 Confirm calibration, setpoints, dosing rules, buffer capacity, maturity criteria, telemetry and command protocol, and mechanical timing with the hardware team. Analytics methods and conversion factors need independent definitions before displaying impact figures.
