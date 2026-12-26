@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
-import 'package:intl/intl.dart';
 
 import '../../core/design_system/components.dart';
 import '../../core/design_system/shell.dart';
@@ -14,6 +13,8 @@ import 'simulation_labels.dart';
 import 'machine_presentation.dart';
 import '../home/home_dashboard.dart';
 import '../home/home_overview.dart';
+import '../live_process/live_process.dart';
+import '../live_process/process_overview.dart';
 import '../machine_twin/digital_twin.dart';
 import '../machine_twin/twin_details.dart';
 import '../reactor/trend_painter.dart';
@@ -44,9 +45,7 @@ class _DashboardState extends State<Dashboard> {
   late final demo = widget.controller ?? SimulationController();
   MachineSnapshot get snapshot => demo.snapshot;
   SubsystemState stage(int i) => snapshot.subsystems[Subsystem.values[i]]!;
-  bool active(int i) => stage(i).state == OperatingState.active;
   String status(int i) => simulationLabel(stage(i).reasonCode!, strings);
-  String get bufferId => snapshot.subsystems[Subsystem.buffer]!.batchId!;
   String? get reactorId => snapshot.subsystems[Subsystem.reactor]!.batchId;
   BatchRecord? batch(String? id) =>
       snapshot.batches.where((batch) => batch.id == id).firstOrNull;
@@ -72,11 +71,7 @@ class _DashboardState extends State<Dashboard> {
     SensorUnit.ph => strings.unitPh,
   };
 
-  EcoStatus stageStatus(OperatingState state) => operatingStatus(state);
-
   EcoLocalizations get strings => EcoLocalizations.of(context);
-  final icons = Subsystem.values.map(subsystemIcon).toList();
-  List<String> get names => Subsystem.values.map(labels.subsystem).toList();
 
   @override
   void dispose() {
@@ -204,54 +199,6 @@ class _DashboardState extends State<Dashboard> {
       ],
     ),
   );
-  List<List<String>> details(int i) {
-    final record = batch(stage(i).batchId);
-    return [
-      [strings.batch, batchLabel(record?.id)],
-      [strings.updated, clock(stage(i).updatedAt)],
-      ...switch (Subsystem.values[i]) {
-        Subsystem.intake => [
-          [
-            strings.conveyor,
-            switch (snapshot.conveyor) {
-              ConveyorDirection.stopped => strings.stopped,
-              ConveyorDirection.forward => strings.forward,
-              ConveyorDirection.reverse => strings.reverse,
-            },
-          ],
-          [
-            strings.latestClassification,
-            switch (snapshot.classification) {
-              WasteClassification.organic => strings.organic,
-              WasteClassification.nonOrganic => strings.nonOrganic,
-              null => strings.noValue,
-            },
-          ],
-        ],
-        Subsystem.buffer => [
-          [strings.organicWeight, reading(sample('buffer-weight'))],
-          [strings.capacity, grams(snapshot.bufferCapacityGrams)],
-        ],
-        Subsystem.dosing => [
-          [strings.stableOrganicWeight, grams(record?.organicGrams)],
-          [strings.targetSawdust, grams(record?.sawdustTargetGrams)],
-          [strings.actualSawdust, grams(record?.sawdustGrams)],
-        ],
-        Subsystem.reactor => [
-          for (final (id, label) in sensorLabels)
-            if (id != 'buffer-weight') [label, sensorReading(id)],
-          if (!snapshot.capabilities.oxygenInstalled)
-            [strings.oxygenSymbol, strings.notInstalled],
-        ],
-        Subsystem.output => [
-          [strings.maturity, maturity(record)],
-          [strings.outputWeight, grams(record?.outputGrams)],
-        ],
-        _ => <List<String>>[],
-      },
-    ];
-  }
-
   String maturity(BatchRecord? record) => labels.maturity(record);
 
   List<(String, String)> get sensorLabels => [
@@ -286,26 +233,17 @@ class _DashboardState extends State<Dashboard> {
 
   String position(ActuatorPosition? value) => labels.position(value);
 
-  void showStage(int i) => EcoDetailSheet.show<void>(
+  void showStage(Subsystem subsystem) => EcoDetailSheet.show<void>(
     context,
     (_) => ListenableBuilder(
       listenable: demo,
-      builder: (context, _) => EcoDetailSheet(
-        title: names[i],
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            EcoStatusChip(
-              status: stageStatus(stage(i).state),
-              label: status(i),
-            ),
-            const SizedBox(height: EcoSpace.xs),
-            ...details(i).map((detail) => pair(detail[0], detail[1])),
-          ],
-        ),
+      builder: (context, _) => ProcessStageDetails(
+        stage: ProcessOverview(snapshot).stage(subsystem),
+        held: demo.isHeld,
       ),
     ),
   );
+
   Widget twin() => DigitalTwinCard(
     controller: demo,
     onNavigate: (destination) => _navigate(switch (destination) {
@@ -475,58 +413,8 @@ class _DashboardState extends State<Dashboard> {
     ],
   );
 
-  Widget process() => Column(
-    children: List.generate(
-      7,
-      (i) => Column(
-        children: [
-          panel(
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: CircleAvatar(
-                backgroundColor: active(i)
-                    ? const Color(0xffdceedd)
-                    : Colors.grey.shade200,
-                child: Icon(icons[i], color: EcoColors.forest),
-              ),
-              title: Text(names[i]),
-              subtitle: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: EcoStatusChip(
-                  status: stageStatus(stage(i).state),
-                  label: status(i),
-                ),
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => showStage(i),
-            ),
-          ),
-          if (i == Subsystem.dosing.index)
-            if (dosingProgress() case final progress?) progress,
-          if (i < 6) const Icon(Icons.arrow_downward, color: Colors.grey),
-        ],
-      ),
-    ),
-  );
-  Widget? dosingProgress() {
-    final record = batch(bufferId);
-    final target = record?.sawdustTargetGrams;
-    final actual = record?.sawdustGrams;
-    if (target == null || target <= 0 || actual == null) return null;
-
-    final progress = (actual / target).clamp(0.0, 1.0);
-    return EcoProgressCard(
-      title: strings.sawdustDosing,
-      value: progress,
-      valueLabel: NumberFormat.percentPattern(
-        strings.localeName,
-      ).format(progress),
-      detail: strings.labelValue(
-        strings.sawdustTargetActual,
-        '${grams(target)} / ${grams(actual)}',
-      ),
-    );
-  }
+  Widget process() =>
+      LiveProcess(overview: ProcessOverview(snapshot), onOpenStage: showStage);
 
   HomeOverview get overview => HomeOverview(snapshot, held: demo.isHeld);
 
@@ -548,7 +436,7 @@ class _DashboardState extends State<Dashboard> {
     schematic: twin(),
     sensorBuilder: sensorCard,
     onNavigate: _navigate,
-    onStage: (subsystem) => showStage(subsystem.index),
+    onStage: showStage,
     userName: widget.userName,
   );
 

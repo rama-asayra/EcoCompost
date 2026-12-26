@@ -30,6 +30,10 @@ Extract a read-only Home projection and dedicated widgets for device telemetry, 
 
 Replace the Home schematic with a responsive, selectable renderer and expanded view. Map motion to snapshot evidence and preserve the existing simulation, device isolation, and checkpoint format. Review the Phase 6 Chrome walkthrough before proceeding.
 
+## Phase 7 · Live Process Tracking
+
+Render the seven stages and separate buffer and reactor batch ownership from the selected device snapshot. Keep live detail sheets, actionable interlock context, timestamped sensor and actuator evidence, and operational events available through the Process tab and existing shortcuts.
+
 ## Subsequent phases
 
-Complete process and reactor views. Expand alerts, history, analytics and maintenance with English and Arabic coverage. Schedule real hardware and Firebase integration after protocol and interlock review.
+Complete reactor views. Expand alerts, history, analytics and maintenance with English and Arabic coverage. Schedule real hardware and Firebase integration after protocol and interlock review.

@@ -433,5 +433,20 @@
   "twinRecorded": "Recorded component state",
   "twinFill": "Buffer capacity used",
   "twinDataSource": "Data source",
-  "twinGeometryLabel": "EcoCompost machine layout"
+  "twinGeometryLabel": "EcoCompost machine layout",
+
+  "processStages": "Process stages",
+  "processRecentEvents": "Recent operational events",
+  "processNoEvents": "No events reported",
+  "processBlocked": "Blocked by interlock",
+  "processConveying": "Conveying material",
+  "processVerified": "Verified",
+  "processTelemetry": "Last telemetry",
+  "processEquipment": "Reactor equipment",
+  "processPressEvidence": "Cutting and pressing cycle counts",
+  "processGateEvidence": "Transfer gate position",
+  "processFeederEvidence": "Sawdust mixer and screw feeder confirmation",
+  "processReportedWeight": "Reported weight / target",
+  "processTransition": "Stage transition",
+  "processAutomatic": "Automatic action"
 }
