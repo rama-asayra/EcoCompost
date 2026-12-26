@@ -1,3 +1,4 @@
+import 'package:ecocompost/features/notifications/notification_center.dart';
 import 'package:ecocompost/core/design_system/components.dart';
 import 'package:ecocompost/core/design_system/tokens.dart';
 import 'package:ecocompost/core/theme.dart';
@@ -108,7 +109,7 @@ void main() {
   );
 
   testWidgets(
-    'Home shortcuts navigate to all three tabs and the existing notification preview',
+    'Home shortcuts navigate to all three tabs and the notification center',
     (tester) async {
       final controller = SimulationController(active: false);
       addTearDown(controller.dispose);
@@ -126,8 +127,8 @@ void main() {
         await tester.pumpAndSettle();
       }
       await shortcut(tester, 'Open notifications');
-      expect(find.byType(AlertDialog), findsOneWidget);
-      await tester.tapAt(const Offset(3, 3));
+      expect(find.byType(NotificationCenter), findsOneWidget);
+      await tester.pageBack();
       await tester.pumpAndSettle();
       expect(tester.widget<NavigationBar>(navigation).selectedIndex, 0);
       await tester.pumpWidget(const SizedBox.shrink());

@@ -37,3 +37,7 @@ Render the seven stages and separate buffer and reactor batch ownership from the
 ## Subsequent phases
 
 Complete reactor views. Expand alerts, history, analytics and maintenance with English and Arabic coverage. Schedule real hardware and Firebase integration after protocol and interlock review.
+
+## Phase 10 · Notifications
+
+Provide a compact bilingual local inbox with severity and lifecycle filters, unread counts, persistent read/acknowledgement states, recorded evidence and identity-preserving batch/stage navigation. Reuse recorded simulation and archived evidence only. Validate generation, replay/reset/restart identity, storage and device isolation, read states, navigation and Arabic RTL with focused tests and the full Flutter checks. Stop for review before Phase 11. Real push delivery remains outside this simulation phase.

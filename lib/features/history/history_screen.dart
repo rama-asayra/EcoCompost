@@ -16,7 +16,9 @@ class HistoryScreen extends StatefulWidget {
     this.currentRunId,
     this.archiveFailed = false,
     this.onRetryArchive,
+    this.onNotifications,
   });
+  final void Function(String run, String batch)? onNotifications;
   final MachineSnapshot snapshot;
   final BatchArchive? archive;
   final String? currentRunId;
@@ -199,6 +201,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
             snapshot: archivedSnapshot(item.$1, widget.snapshot.deviceId),
             batch: item.$2,
             archived: true,
+            onNotifications: widget.onNotifications == null
+                ? null
+                : () => widget.onNotifications!(
+                    item.$1['run'] as String,
+                    item.$2.id,
+                  ),
             onDelete: () => _deleteArchived(item.$1['id'] as String),
           ),
         for (final batch in visibleRecords)
@@ -208,6 +216,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
             snapshot: p.batchSnapshot(batch),
             batch: batch,
             archived: false,
+            onNotifications: widget.onNotifications == null
+                ? null
+                : () => widget.onNotifications!(
+                    widget.currentRunId ?? '',
+                    batch.id,
+                  ),
           ),
       ],
     );
