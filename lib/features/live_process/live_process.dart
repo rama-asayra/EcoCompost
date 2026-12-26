@@ -148,9 +148,11 @@ class ProcessStageDetails extends StatelessWidget {
     super.key,
     required this.stage,
     required this.held,
+    this.onOpenReactor,
   });
   final ProcessStage stage;
   final bool held;
+  final VoidCallback? onOpenReactor;
 
   @override
   Widget build(BuildContext context) {
@@ -288,6 +290,8 @@ class ProcessStageDetails extends StatelessWidget {
           for (final alert in stage.alerts) _alert(alert, labels),
           const SizedBox(height: EcoSpace.sm),
           EcoSectionHeader(title: s.processRecentEvents),
+          if (onOpenReactor case final open?)
+            EcoSecondaryButton(label: s.twinOpenReactor, onPressed: open),
           if (events.isEmpty)
             EcoEmptyState(title: s.processNoEvents)
           else
@@ -408,6 +412,7 @@ String _reading(SensorSample sample, MachinePresentation labels) {
     SensorUnit.partsPerMillion => s.unitPpm,
     SensorUnit.grams => s.unitGrams,
     SensorUnit.ph => s.unitPh,
+    SensorUnit.raw => s.reactorRawUnit,
   });
 }
 

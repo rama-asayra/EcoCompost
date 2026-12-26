@@ -158,6 +158,7 @@ extension SimulationCheckpoint on SimulationEngine {
       capabilities: capabilities,
       bufferCapacityGrams: parameters.capacityGrams,
       preparationTargetGrams: _preparationTarget,
+      reactorReferences: _reactorReferences,
       classification: held == null
           ? _classification
           : _optional(WasteClassification.values, held['classification']),

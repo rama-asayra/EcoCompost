@@ -240,6 +240,7 @@ String _reading(
     SensorUnit.partsPerMillion => s.unitPpm,
     SensorUnit.grams => s.unitGrams,
     SensorUnit.ph => s.unitPh,
+    SensorUnit.raw => s.reactorRawUnit,
   };
   return s.formattedReading(labels.number(value, 1), unit);
 }

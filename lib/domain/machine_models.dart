@@ -58,7 +58,7 @@ enum MaturityStatus { unverified, verified }
 
 enum SensorKind { temperature, moisture, oxygen, ammonia, weight, ph }
 
-enum SensorUnit { celsius, percent, partsPerMillion, grams, ph }
+enum SensorUnit { celsius, percent, partsPerMillion, grams, ph, raw }
 
 enum SampleQuality { measured, simulated, unavailable }
 
@@ -239,6 +239,32 @@ class CommandResult {
   final String? reasonCode;
 }
 
+/// Operating reference values supplied by the device or simulation adapter.
+class ReactorReference {
+  const ReactorReference(this.unit, {this.minimum, this.maximum});
+  final SensorUnit unit;
+  final double? minimum, maximum;
+}
+
+class ReactorReferences {
+  ReactorReferences({
+    required Map<SensorKind, ReactorReference> conditions,
+    this.maxTemperatureDifference,
+    this.stabilityWindow,
+    this.sampleInterval,
+    Map<SensorKind, double> maximumSpread = const {},
+    this.oxygenRequired = false,
+  }) : maximumSpread = Map.unmodifiable(maximumSpread),
+       conditions = Map.unmodifiable(conditions);
+
+  final Duration? stabilityWindow, sampleInterval;
+  final Map<SensorKind, double> maximumSpread;
+  final bool oxygenRequired;
+
+  final Map<SensorKind, ReactorReference> conditions;
+  final double? maxTemperatureDifference;
+}
+
 class MachineSnapshot {
   MachineSnapshot({
     required this.deviceId,
@@ -251,6 +277,7 @@ class MachineSnapshot {
     this.telemetry = TelemetryStatus.live,
     this.bufferCapacityGrams,
     this.preparationTargetGrams,
+    this.reactorReferences,
     Iterable<ProcessEvent> events = const [],
     Iterable<MachineAlert> alerts = const [],
     Iterable<SensorSample> recentSamples = const [],
@@ -277,6 +304,7 @@ class MachineSnapshot {
   final List<ActuatorState> actuators;
   final TelemetryStatus telemetry;
   final double? bufferCapacityGrams, preparationTargetGrams;
+  final ReactorReferences? reactorReferences;
   final List<ProcessEvent> events;
   final List<MachineAlert> alerts;
   final List<SensorSample> recentSamples;

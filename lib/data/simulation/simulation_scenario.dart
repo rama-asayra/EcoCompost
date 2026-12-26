@@ -32,6 +32,12 @@ class SimulationParameters {
     this.heatingBelow = 42,
     this.coolingAbove = 60,
     this.wateringBelow = 48,
+    this.monitoringMoistureMaximum = 65,
+    this.monitoringTemperatureDifferenceMaximum = 5,
+    this.stabilitySteps = 10,
+    this.temperatureSpread = 2,
+    this.weightSpread = 5,
+    this.ammoniaSpread = 1,
     this.oxygenFanBelow = 12,
     this.ammoniaFanAbove = 14,
     this.temperatureHysteresis = 2,
@@ -98,4 +104,8 @@ class SimulationParameters {
       dischargeAmmoniaMaximum,
       dischargeOxygenMinimum;
   final bool requireOxygenForDischarge;
+  final int stabilitySteps;
+  final double temperatureSpread, weightSpread, ammoniaSpread;
+  final double? monitoringMoistureMaximum,
+      monitoringTemperatureDifferenceMaximum;
 }
