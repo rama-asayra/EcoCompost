@@ -17,7 +17,8 @@ import '../live_process/live_process.dart';
 import '../live_process/process_overview.dart';
 import '../machine_twin/digital_twin.dart';
 import '../machine_twin/twin_details.dart';
-import '../reactor/trend_painter.dart';
+import '../reactor/reactor_monitoring.dart';
+import '../reactor/reactor_overview.dart';
 
 class Dashboard extends StatefulWidget {
   const Dashboard({
@@ -42,15 +43,21 @@ class Dashboard extends StatefulWidget {
 
 class _DashboardState extends State<Dashboard> {
   int page = 0;
-  late final demo = widget.controller ?? SimulationController();
+  late SimulationController demo = widget.controller ?? SimulationController();
+
+  @override
+  void didUpdateWidget(Dashboard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      if (oldWidget.controller == null) demo.dispose();
+      demo = widget.controller ?? SimulationController();
+    }
+  }
+
   MachineSnapshot get snapshot => demo.snapshot;
-  SubsystemState stage(int i) => snapshot.subsystems[Subsystem.values[i]]!;
-  String status(int i) => simulationLabel(stage(i).reasonCode!, strings);
-  String? get reactorId => snapshot.subsystems[Subsystem.reactor]!.batchId;
-  BatchRecord? batch(String? id) =>
-      snapshot.batches.where((batch) => batch.id == id).firstOrNull;
-  SensorSample? sample(String id) =>
-      snapshot.samples.where((sample) => sample.sensorId == id).firstOrNull;
+  SensorSample? sample(String id) => ReactorOverview(
+    snapshot,
+  ).current(ReactorChannel.values.firstWhere((c) => c.id == id));
   MachinePresentation get labels => MachinePresentation(strings);
   String batchLabel(String? id) => labels.batchId(id);
   String number(double value, int digits) => labels.number(value, digits);
@@ -69,6 +76,7 @@ class _DashboardState extends State<Dashboard> {
     SensorUnit.partsPerMillion => strings.unitPpm,
     SensorUnit.grams => strings.unitGrams,
     SensorUnit.ph => strings.unitPh,
+    SensorUnit.raw => strings.reactorRawUnit,
   };
 
   EcoLocalizations get strings => EcoLocalizations.of(context);
@@ -151,12 +159,17 @@ class _DashboardState extends State<Dashboard> {
 
   String? _sensorWarning(SensorSample sample) {
     final value = sample.value;
-    if (value == null) return null;
+    if (value == null || sample.unit == SensorUnit.raw) return null;
     for (final actuator in snapshot.actuators) {
       for (final demand in actuator.demands) {
         final trigger = demand.reading;
         final threshold = demand.threshold;
-        if (trigger == null || threshold == null) continue;
+        if (trigger == null ||
+            trigger.unit != sample.unit ||
+            trigger.batchId != sample.batchId ||
+            threshold == null) {
+          continue;
+        }
         if (trigger.sensorId != sample.sensorId &&
             !(trigger.kind == SensorKind.temperature &&
                 sample.kind == SensorKind.temperature)) {
@@ -201,16 +214,6 @@ class _DashboardState extends State<Dashboard> {
   );
   String maturity(BatchRecord? record) => labels.maturity(record);
 
-  List<(String, String)> get sensorLabels => [
-    ('temperature-1', strings.temperatureProbe1),
-    ('temperature-2', strings.temperatureProbe2),
-    ('moisture', strings.moisture),
-    if (snapshot.capabilities.oxygenInstalled) ('oxygen', strings.oxygenSymbol),
-    ('ammonia', strings.ammoniaSymbol),
-    ('reactor-weight', strings.reactorWeight),
-    ('buffer-weight', strings.bufferWeight),
-  ];
-
   String sensorReading(String id) {
     final current = sample(id);
     if (id == 'oxygen' && current?.value == null) {
@@ -219,26 +222,18 @@ class _DashboardState extends State<Dashboard> {
     return reading(current);
   }
 
-  String actuatorLabel(ActuatorKind kind) => labels.actuator(kind);
-
-  String demandLabel(ControlDemand demand) {
-    final reason = labels.controlReason(demand.reason);
-    return demand.reading == null
-        ? reason
-        : strings.labelValue(
-            reason,
-            '${reading(demand.reading)} / ${strings.limit} ${number(demand.threshold!, 1)}',
-          );
-  }
-
-  String position(ActuatorPosition? value) => labels.position(value);
-
   void showStage(Subsystem subsystem) => EcoDetailSheet.show<void>(
     context,
     (_) => ListenableBuilder(
       listenable: demo,
       builder: (context, _) => ProcessStageDetails(
         stage: ProcessOverview(snapshot).stage(subsystem),
+        onOpenReactor: subsystem == Subsystem.reactor
+            ? () {
+                Navigator.of(context).pop();
+                _navigate(HomeShortcut.reactor);
+              }
+            : null,
         held: demo.isHeld,
       ),
     ),
@@ -252,166 +247,8 @@ class _DashboardState extends State<Dashboard> {
     }),
   );
 
-  String chartSensor = 'temperature-1';
-
-  String criterionLabel(ReadinessCriterion criterion) => switch (criterion) {
-    ReadinessCriterion.processingComplete => strings.processingComplete,
-    ReadinessCriterion.verificationEvidence => strings.verificationEvidence,
-    ReadinessCriterion.sensorsAvailable => strings.sensorsAvailable,
-    ReadinessCriterion.temperature => strings.temperature,
-    ReadinessCriterion.moisture => strings.moisture,
-    ReadinessCriterion.oxygen => strings.oxygen,
-    ReadinessCriterion.ammonia => strings.ammonia,
-    ReadinessCriterion.actuatorsStopped => strings.actuatorsStopped,
-  };
-
-  Widget trend() {
-    final selected = sensorLabels.any((label) => label.$1 == chartSensor)
-        ? chartSensor
-        : 'temperature-1';
-    final current =
-        sample(selected) ??
-        snapshot.recentSamples.reversed
-            .where((sample) => sample.sensorId == selected)
-            .firstOrNull;
-    final series = snapshot.recentSamples
-        .where(
-          (sample) =>
-              sample.sensorId == selected &&
-              (current == null || sample.batchId == current.batchId),
-        )
-        .toList();
-    return EcoChartContainer(
-      controls: DropdownButton<String>(
-        value: selected,
-        isExpanded: true,
-        items: [
-          for (final (id, label) in sensorLabels)
-            DropdownMenuItem(value: id, child: Text(label)),
-        ],
-        onChanged: (value) => setState(() => chartSensor = value!),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (series.any((sample) => sample.value != null)) ...[
-            Semantics(
-              label: strings.chartAccessibility,
-              child: SizedBox(
-                height: 130,
-                child: CustomPaint(painter: TrendPainter(series)),
-              ),
-            ),
-            pair(clock(series.first.observedAt), clock(series.last.observedAt)),
-          ] else
-            Text(strings.noReadingsAvailable),
-        ],
-      ),
-    );
-  }
-
-  Widget reactor() => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Text(
-        strings.labelValue(strings.reactorBatch2, batchLabel(reactorId)),
-        style: Theme.of(context).textTheme.headlineSmall,
-      ),
-      EcoGrid(
-        maxColumns: 2,
-        children: [
-          for (final (id, label) in sensorLabels) sensorCard(id, label),
-          if (!snapshot.capabilities.oxygenInstalled)
-            EcoSensorCard(
-              title: strings.oxygenSymbol,
-              icon: Icons.air,
-              status: EcoStatusChip(
-                status: EcoStatus.notInstalled,
-                label: strings.notInstalled,
-              ),
-            ),
-        ],
-      ),
-      trend(),
-      panel(
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(strings.compostingControls),
-            for (final actuator in snapshot.actuators)
-              EcoActuatorCard(
-                title: actuatorLabel(actuator.kind),
-                icon: switch (actuator.kind) {
-                  ActuatorKind.mixer => Icons.rotate_right,
-                  ActuatorKind.heater => Icons.local_fire_department_outlined,
-                  ActuatorKind.waterPump => Icons.water_drop_outlined,
-                  ActuatorKind.ventilationFan => Icons.air,
-                },
-                statuses: [
-                  if (actuator.confirmed == ActuatorPosition.on)
-                    EcoStatusChip(status: EcoStatus.on, label: strings.on),
-                  if (actuator.confirmed == ActuatorPosition.off)
-                    EcoStatusChip(status: EcoStatus.off, label: strings.off),
-                  if (actuator.commanded != actuator.confirmed)
-                    EcoStatusChip(
-                      status: EcoStatus.waiting,
-                      label: strings.pendingConfirmation,
-                    ),
-                ],
-                requested: strings.labelValue(
-                  strings.requestedState,
-                  position(actuator.commanded),
-                ),
-                confirmed: strings.labelValue(
-                  strings.confirmedState,
-                  position(actuator.confirmed),
-                ),
-                reasons: actuator.demands.map(demandLabel).toList(),
-              ),
-            for (final event
-                in snapshot.events.reversed
-                    .where(
-                      (event) =>
-                          event.kind == ProcessEventKind.automaticAction &&
-                          event.batchId == reactorId,
-                    )
-                    .take(5))
-              ListTile(
-                title: Text(
-                  '${actuatorLabel(event.actuator!.kind)} · ${commandLabel(event.result!, strings)}',
-                ),
-                subtitle: Text(
-                  [
-                    simulationLabel(event.reasonCode!, strings),
-                    ...event.actuator!.demands.map(demandLabel),
-                    strings.timeRange(
-                      clock(event.startedAt),
-                      clock(event.endedAt!),
-                    ),
-                  ].join('\n'),
-                ),
-                trailing: Text(position(event.actuator!.confirmed)),
-              ),
-          ],
-        ),
-      ),
-      panel(
-        Column(
-          children: [
-            Text(strings.readinessAssessment),
-            pair(strings.maturity, maturity(batch(reactorId))),
-            pair(strings.output, status(Subsystem.output.index)),
-            for (final entry in snapshot.readiness.entries)
-              pair(criterionLabel(entry.key), switch (entry.value) {
-                CriterionStatus.met => strings.met,
-                CriterionStatus.unmet => strings.pending,
-                CriterionStatus.notMeasured => strings.notMeasured,
-              }),
-          ],
-        ),
-      ),
-    ],
-  );
+  Widget reactor() =>
+      ReactorMonitoring(overview: ReactorOverview(snapshot, held: demo.isHeld));
 
   Widget process() =>
       LiveProcess(overview: ProcessOverview(snapshot), onOpenStage: showStage);

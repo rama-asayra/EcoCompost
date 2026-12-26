@@ -50,6 +50,39 @@ class SimulationEngine {
   }
 
   static const deviceId = 'simulation';
+
+  late final _reactorReferences = ReactorReferences(
+    oxygenRequired: parameters.requireOxygenForDischarge,
+    sampleInterval: const Duration(seconds: 1),
+    stabilityWindow: Duration(seconds: parameters.stabilitySteps),
+    maximumSpread: {
+      SensorKind.temperature: parameters.temperatureSpread,
+      SensorKind.weight: parameters.weightSpread,
+      SensorKind.ammonia: parameters.ammoniaSpread,
+    },
+    conditions: {
+      SensorKind.temperature: ReactorReference(
+        SensorUnit.celsius,
+        minimum: parameters.heatingBelow,
+        maximum: parameters.coolingAbove,
+      ),
+      SensorKind.moisture: ReactorReference(
+        SensorUnit.percent,
+        minimum: parameters.wateringBelow,
+        maximum: parameters.monitoringMoistureMaximum,
+      ),
+      SensorKind.ammonia: ReactorReference(
+        SensorUnit.partsPerMillion,
+        maximum: parameters.ammoniaFanAbove,
+      ),
+      if (capabilities.oxygenInstalled)
+        SensorKind.oxygen: ReactorReference(
+          SensorUnit.percent,
+          minimum: parameters.oxygenFanBelow,
+        ),
+    },
+    maxTemperatureDifference: parameters.monitoringTemperatureDifferenceMaximum,
+  );
   final String simulatedDeviceId;
   final SimulationScenario scenario;
   final SimulationParameters parameters;
@@ -835,6 +868,7 @@ class SimulationEngine {
         capabilities: capabilities,
         bufferCapacityGrams: parameters.capacityGrams,
         preparationTargetGrams: _preparationTarget,
+        reactorReferences: _reactorReferences,
       );
       return;
     }
@@ -877,6 +911,7 @@ class SimulationEngine {
       alerts: _alerts,
       bufferCapacityGrams: parameters.capacityGrams,
       preparationTargetGrams: _preparationTarget,
+      reactorReferences: _reactorReferences,
       recentSamples: _history,
       classification: _classification,
       conveyor: switch (_reason(Subsystem.intake)) {

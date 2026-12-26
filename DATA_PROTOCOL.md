@@ -25,3 +25,21 @@ The current contract lacks press cycle counts, camera confidence and imagery, an
 ## Pending wire decisions
 
 Confirm schema versioning, IDs and clock synchronization, transport and authentication, sampling cadence, freshness limits, event ordering and deduplication, command payloads and acknowledgement semantics, retries, permissions, and connection recovery. Domain types are frontend contracts and do not define an Arduino, ESP32 or Firebase wire format.
+
+## Phase 8 · Reactor monitoring
+
+Publish one immutable snapshot per device. Scope current readings, recent history, processing transitions, actions, alerts and readiness to the reactor batch. Clear current readings and readiness on reassignment. Device IDs must partition storage even when batch IDs repeat. Report the original observation time and transport status during outages. A paused simulator holds the last report. Never append repeated samples during a hold. The simulator retains at most 630 samples across channels per engine.
+
+| Sensor ID | Calibrated unit |
+| --- | --- |
+| temperature-1 and temperature-2 | °C |
+| moisture | % |
+| ammonia | ppm |
+| reactor-weight | g |
+| oxygen | % only when the capability is enabled |
+
+Use measured quality for hardware. Send uncalibrated counts as raw and failed observations as unavailable with a null value. Omit absent oxygen. Include a timestamped unavailable observation for each missed channel at an expected sampling time. Charts use engineering values only, break at unavailable points or gaps longer than the supplied sample interval, and never backfill the current reading. The absolute probe difference requires matching timestamps. The adapter owns calibration, clock normalization, sample expiry and device identity checks.
+
+ReactorReferences supplies optional operating bounds in calibrated units, a separate absolute difference limit in °C, oxygen policy, expected sample interval, stability window and maximum permitted spread by sensor kind. Missing bounds are unknown. SimulationParameters uses the existing control thresholds plus configurable display assumptions of 65% upper moisture and 5 °C maximum probe difference. For demonstration, both probes individually, weight and ammonia use peak-to-peak limits of 2 °C, 5 g and 1 ppm over 10 simulated seconds at one-second intervals. A gap, short history or missing current endpoint leaves stability unknown. These checks are informational and do not change control, discharge or emergency limits.
+
+Report one ventilation fan with all demands, separate command and confirmation timestamps and explicit command outcomes. Missing confirmation does not mean off. Arduino owns physical interlocks. Hardware still needs approved ranges, emergency and actuator fault codes, per-actuator interlock and batch metadata, named composting phases, ambient temperature evidence and a validated stability policy. The simulation uses scenario evidence and its existing discharge checks. Real verification requires authoritative batch readiness and traceable manual or laboratory evidence with method, result and time. The present contract only carries a combined verification criterion. No individual laboratory result can be inferred.
