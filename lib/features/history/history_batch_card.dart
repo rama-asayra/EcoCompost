@@ -18,12 +18,13 @@ class HistoryBatchCard extends StatelessWidget {
     required this.identity,
     required this.archived,
     this.onDelete,
+    this.onNotifications,
   });
   final MachineSnapshot snapshot;
   final BatchRecord batch;
   final Object identity;
   final bool archived;
-  final VoidCallback? onDelete;
+  final VoidCallback? onDelete, onNotifications;
 
   @override
   Widget build(BuildContext context) {
@@ -75,6 +76,12 @@ class HistoryBatchCard extends StatelessWidget {
         childrenPadding: const EdgeInsets.all(16),
         expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (onNotifications != null)
+            TextButton.icon(
+              onPressed: onNotifications,
+              icon: const Icon(Icons.notifications_outlined),
+              label: Text(s.notifications),
+            ),
           if (onDelete != null)
             TextButton.icon(
               onPressed: onDelete,

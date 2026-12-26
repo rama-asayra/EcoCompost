@@ -20,6 +20,10 @@ import '../machine_twin/twin_details.dart';
 import '../reactor/reactor_monitoring.dart';
 import '../reactor/reactor_overview.dart';
 import '../history/history_screen.dart';
+import '../history/history_batch_card.dart';
+import '../../data/simulation/simulation_engine.dart';
+import '../../data/simulation/notification_store.dart';
+import '../notifications/notification_center.dart';
 
 class Dashboard extends StatefulWidget {
   const Dashboard({
@@ -352,6 +356,7 @@ class _DashboardState extends State<Dashboard> {
     currentRunId: demo.archiveRunId,
     archiveFailed: demo.archiveFailed,
     onRetryArchive: demo.retryArchive,
+    onNotifications: (run, batch) => _showNotifications(run: run, batch: batch),
   );
 
   Widget settings() => panel(
@@ -380,49 +385,77 @@ class _DashboardState extends State<Dashboard> {
       ],
     ),
   );
-  void _showNotifications() => showDialog(
-    context: context,
-    builder: (_) => ListenableBuilder(
-      listenable: demo,
-      builder: (context, _) => AlertDialog(
-        title: Text(strings.notifications),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (snapshot.alerts.isEmpty)
-                EcoEmptyState(title: strings.noAlerts),
-              for (final alert in snapshot.alerts.reversed)
-                EcoAlertCard(
-                  title: simulationLabel(alert.code, strings),
-                  message: alert.batchId == null
-                      ? null
-                      : strings.labelValue(
-                          strings.batch,
-                          batchLabel(alert.batchId),
-                        ),
-                  timestamp: clock(alert.raisedAt),
-                  status: switch (alert.severity) {
-                    AlertSeverity.information => EcoStatusChip(
-                      status: EcoStatus.idle,
-                      label: strings.notifications,
-                    ),
-                    AlertSeverity.warning => EcoStatusChip(
-                      status: EcoStatus.warning,
-                      label: strings.warningStatus,
-                    ),
-                    AlertSeverity.critical => EcoStatusChip(
-                      status: EcoStatus.fault,
-                      label: strings.faultStatus,
-                    ),
-                  },
-                ),
-            ],
+  void _showNotifications({String? run, String? batch}) {
+    final controller = demo;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => NotificationCenter(
+          store: controller.notifications,
+          run: run,
+          batch: batch,
+          onOpen: (n) => _openNotification(n, controller),
+        ),
+      ),
+    );
+  }
+
+  void _openNotification(
+    RecordedNotification n,
+    SimulationController controller,
+  ) {
+    MachineSnapshot? evidence;
+    for (final entry
+        in controller.archive?.entries ?? <Map<String, dynamic>>[]) {
+      if (entry['run'] == n.run &&
+          SimulationArchiveCodec.readBatch(entry['batch']).id == n.batch) {
+        evidence = archivedSnapshot(entry, controller.snapshot.deviceId);
+        break;
+      }
+    }
+    if (evidence == null &&
+        n.run == controller.archiveRunId &&
+        !(controller.archive?.isDeleted(n.run, n.batch ?? '') ?? false)) {
+      evidence = controller.snapshot;
+    }
+    final target = evidence;
+    final batches =
+        target?.batches.where((b) => b.id == n.batch).toList() ??
+        <BatchRecord>[];
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: Text(strings.notificationEvidence)),
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(simulationLabel(n.code, strings)),
+                if (batches.isNotEmpty)
+                  HistoryBatchCard(
+                    snapshot: target!,
+                    batch: batches.single,
+                    identity: (controller.snapshot.deviceId, n.run, n.batch),
+                    archived: true,
+                  )
+                else if (target != null &&
+                    n.stage != null &&
+                    n.run == controller.archiveRunId &&
+                    (n.batch == null ||
+                        target.subsystems[n.stage]?.batchId == n.batch))
+                  ProcessStageDetails(
+                    stage: ProcessOverview(target).stage(n.stage!),
+                    held: controller.isHeld,
+                  )
+                else
+                  Text(strings.unavailable),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -441,7 +474,10 @@ class _DashboardState extends State<Dashboard> {
             ),
           IconButton(
             icon: Badge(
-              isLabelVisible: overview.openAlerts.isNotEmpty,
+              isLabelVisible: demo.notifications.unread > 0,
+              label: Text(
+                labels.number(demo.notifications.unread.toDouble(), 0),
+              ),
               child: const Icon(Icons.notifications_outlined),
             ),
             tooltip: strings.notifications,

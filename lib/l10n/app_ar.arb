@@ -422,5 +422,21 @@
   "reactorHours": "س",
   "reactorBothTimes": "يجب أن تتطابق أوقات القراءتين.",
   "reactorSampleQuality": "مصدر القراءة",
-  "reactorThreshold": "العتبة"
+  "reactorThreshold": "العتبة",
+  "notificationAll": "الكل",
+  "notificationUnread": "غير مقروء",
+  "notificationRead": "مقروء",
+  "notificationActive": "نشط",
+  "notificationResolved": "تم الحل",
+  "notificationUnacknowledged": "لم يتم الإقرار",
+  "notificationAllSeverities": "كل مستويات الأهمية",
+  "notificationReadAll": "تحديد الكل كمقروء",
+  "notificationMarkRead": "تحديد كمقروء",
+  "notificationMarkUnread": "تحديد كغير مقروء",
+  "notificationAcknowledge": "إقرار بالاطلاع",
+  "notificationOpen": "فتح التفاصيل",
+  "notificationEvidence": "الأدلة المسجلة",
+  "notificationCritical": "حرج",
+  "notificationInformation": "معلومات",
+  "notificationRetry": "إعادة محاولة التخزين"
 }

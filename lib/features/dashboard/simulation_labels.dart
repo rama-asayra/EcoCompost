@@ -4,6 +4,11 @@ import '../../domain/machine_models.dart';
 
 String simulationLabel(String code, EcoLocalizations strings) {
   final label = switch (code) {
+    'lowTemperature' => strings.lowTemperature,
+    'lowMoisture' => strings.lowMoisture,
+    'lowOxygen' => strings.lowOxygen,
+    'highTemperature' => strings.highTemperature,
+    'highAmmonia' => strings.highAmmonia,
     'idle' => strings.idle,
     'capturing' => strings.capturingWasteImage,
     'conveying' => strings.organicDemo,

@@ -494,5 +494,21 @@
   "reactorHours": "h",
   "reactorBothTimes": "Readings must share a timestamp.",
   "reactorSampleQuality": "Reading source",
-  "reactorThreshold": "Threshold"
+  "reactorThreshold": "Threshold",
+  "notificationAll": "All",
+  "notificationUnread": "Unread",
+  "notificationRead": "Read",
+  "notificationActive": "Active",
+  "notificationResolved": "Resolved",
+  "notificationUnacknowledged": "Not acknowledged",
+  "notificationAllSeverities": "All severities",
+  "notificationReadAll": "Mark all read",
+  "notificationMarkRead": "Mark read",
+  "notificationMarkUnread": "Mark unread",
+  "notificationAcknowledge": "Acknowledge",
+  "notificationOpen": "Open details",
+  "notificationEvidence": "Recorded evidence",
+  "notificationCritical": "Critical",
+  "notificationInformation": "Information",
+  "notificationRetry": "Retry storage"
 }

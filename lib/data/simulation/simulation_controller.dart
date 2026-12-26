@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../../domain/machine_models.dart';
 import '../mock/demo_preferences.dart';
 import 'batch_archive.dart';
+import 'notification_store.dart';
 import '../simulation/simulation_engine.dart';
 import '../simulation/simulation_repository.dart';
 import '../simulation/simulation_scenario.dart';
@@ -35,6 +36,14 @@ class SimulationController extends ChangeNotifier {
     _heldTelemetry = _repository.restored || !active;
     snapshot = _repository.snapshot;
     archiveRunId = checkpoint?['archiveRunId'] as String? ?? _newRunId();
+    notifications = NotificationStore(
+      owner: archiveOwnerId ?? 'demo',
+      device: deviceId,
+      preferences: archivePreferences,
+    );
+    notifications.addListener(_notificationsChanged);
+    notifications.record(archiveRunId, snapshot);
+    unawaited(notifications.load());
     if (archivePreferences != null && archiveOwnerId != null) {
       archive = BatchArchive(
         archivePreferences,
@@ -48,10 +57,16 @@ class SimulationController extends ChangeNotifier {
       value,
     ) {
       snapshot = value;
+      notifications.record(archiveRunId, value);
       _recordArchive(value);
       notifyListeners();
     });
     _startTimer();
+  }
+
+  late final NotificationStore notifications;
+  void _notificationsChanged() {
+    if (!_disposed) notifyListeners();
   }
 
   final SimulationRepository _repository;
@@ -78,6 +93,23 @@ class SimulationController extends ChangeNotifier {
         final item = _archiveBuffer.first;
         await archive!.record(item.$1, item.$2);
         _archiveBuffer.removeAt(0);
+      }
+      for (final entry in archive!.entries) {
+        notifications.record(
+          entry['run'] as String,
+          MachineSnapshot(
+            deviceId: snapshot.deviceId,
+            source: DataSource.simulated,
+            observedAt: snapshot.observedAt,
+            subsystems: const {},
+            events: (entry['events'] as Map).values.map(
+              SimulationArchiveCodec.readEvent,
+            ),
+            alerts: (entry['alerts'] as Map).values.map(
+              SimulationArchiveCodec.readAlert,
+            ),
+          ),
+        );
       }
       archiveFailed = false;
     } catch (_) {
@@ -199,6 +231,8 @@ class SimulationController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    notifications.removeListener(_notificationsChanged);
+    notifications.dispose();
     _timer?.cancel();
     _subscription.cancel();
     _commandSubscription?.cancel();
