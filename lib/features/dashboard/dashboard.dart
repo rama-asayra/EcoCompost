@@ -19,6 +19,7 @@ import '../machine_twin/digital_twin.dart';
 import '../machine_twin/twin_details.dart';
 import '../reactor/reactor_monitoring.dart';
 import '../reactor/reactor_overview.dart';
+import '../history/history_screen.dart';
 
 class Dashboard extends StatefulWidget {
   const Dashboard({
@@ -344,39 +345,13 @@ class _DashboardState extends State<Dashboard> {
     ),
   );
 
-  Widget history() => panel(
-    Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(strings.batchRecords),
-        for (final record in snapshot.batches.reversed)
-          ExpansionTile(
-            key: PageStorageKey(record.id),
-            title: Text(
-              strings.labelValue(batchLabel(record.id), maturity(record)),
-            ),
-            subtitle: Text(clock(record.updatedAt)),
-            children: [
-              pair(strings.organicWeight, grams(record.organicGrams)),
-              pair(
-                strings.sawdustTargetActual,
-                '${grams(record.sawdustTargetGrams)} / ${grams(record.sawdustGrams)}',
-              ),
-              pair(strings.outputWeight, grams(record.outputGrams)),
-              for (final event
-                  in snapshot.events
-                      .where((event) => event.batchId == record.id)
-                      .toList()
-                      .reversed
-                      .take(35))
-                pair(
-                  simulationLabel(event.reasonCode ?? event.kind.name, strings),
-                  clock(event.startedAt),
-                ),
-            ],
-          ),
-      ],
-    ),
+  Widget history() => HistoryScreen(
+    key: ValueKey(snapshot.deviceId),
+    snapshot: snapshot,
+    archive: demo.archive,
+    currentRunId: demo.archiveRunId,
+    archiveFailed: demo.archiveFailed,
+    onRetryArchive: demo.retryArchive,
   );
 
   Widget settings() => panel(

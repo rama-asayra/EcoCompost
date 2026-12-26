@@ -1,5 +1,17 @@
 part of 'simulation_engine.dart';
 
+/// Serialization helpers shared by the local simulation archive.
+class SimulationArchiveCodec {
+  static List<Object?> batch(BatchRecord value) => _batchData(value);
+  static BatchRecord readBatch(Object? value) => _batchFrom(value);
+  static List<Object?> sample(SensorSample value) => _sampleData(value);
+  static SensorSample readSample(Object? value) => _sampleFrom(value);
+  static List<Object?> event(ProcessEvent value) => _eventData(value);
+  static ProcessEvent readEvent(Object? value) => _eventFrom(value);
+  static List<Object?> alert(MachineAlert value) => _alertData(value);
+  static MachineAlert readAlert(Object? value) => _alertFrom(value);
+}
+
 /// Private demo checkpoint codec. UTC timestamps are epoch milliseconds.
 extension SimulationCheckpoint on SimulationEngine {
   Map<String, dynamic> checkpoint() => {

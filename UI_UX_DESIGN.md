@@ -39,3 +39,9 @@ Twin state comes from the selected controller snapshot. Motion follows reported 
 ## Phase 7 live process tracking
 
 Process shows separate buffer and reactor summaries above seven stage cards. Tap a card to expand its live detail sheet. Status labels distinguish active, waiting, blocked, faulted, completed, idle, and unavailable stages. Stage details show update and telemetry timestamps, reading quality, and separate actuator requests and confirmations. A recent event list retains the original batch identities.
+
+## Phase 9 history details
+
+History has one heading, search field, status filter, and aggregate analytics section. Each record expands directly into batch metadata, available readiness criteria, sensor trends and timestamped readings, complete stored event evidence, and alerts including resolution times. Unrecorded evidence stays unavailable. A batch detail must not embed another History screen.
+
+Record widgets keep the same device/run/batch identity when a live fallback is archived, when another batch completes, and when records move or are filtered. Expansion and readings panels use distinct PageStorage keys scoped to that identity, separate from dashboard scroll offsets. This prevents boolean expansion state from colliding with numeric scroll state. English and Arabic details follow the same evidence and lifecycle behavior.

@@ -201,6 +201,8 @@ class _EcoAppState extends State<EcoApp> with WidgetsBindingObserver {
       capabilities: device.capabilities,
       active: false,
       checkpoint: checkpoint,
+      archivePreferences: _preferences,
+      archiveOwnerId: key.$1,
     );
     // Replaying the repository's initial stream value should not rewrite a checkpoint.
     MachineSnapshot last = simulation.snapshot;
