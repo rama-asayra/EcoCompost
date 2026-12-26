@@ -16,6 +16,12 @@ The repository replays the latest snapshot and publishes updates from a determin
 
 Snapshots advertise the optional oxygen capability. An uninstalled probe produces no sample or history, while an installed sensor fault produces an unavailable sample. Readiness separates met, unmet and not measured. The shared fan has one actuator identity. Its state carries the active control reasons and associated readings and thresholds where applicable. Each command event retains its own request reasons, timestamp and confirmation outcome. Schedule-driven requests have no sensor reading.
 
+## Phase 7 presentation contract
+
+Live Process consumes the selected device's repository snapshot through the existing controller. Stage details match reports to the stage's batch ID. Recent events retain their reported IDs, timestamps, and batch association. Buffer and dosing progress use a reported weight and target. Other stages currently use reported categorical states.
+
+The current contract lacks press cycle counts, camera confidence and imagery, and independent requested and confirmed positions for the transfer gate, sawdust mixer, and screw feeder. Camera evidence needs a capture timestamp, batch association, confidence, and an optional image reference. Press evidence needs completed and target cycle counts. Transfer gate and sawdust feeder evidence need independent request and confirmation states, source timestamps, and an explicit availability indicator. These are protocol gaps for documented equipment. Oxygen installation is an optional device capability, and an installed sensor may separately report an unavailable reading. The snapshot distinguishes an omitted conveyor direction from a reported stopped conveyor. A hardware adapter still needs a stable sensor ID mapping, batch associations for actuator evidence where applicable, and a policy for telemetry freshness and readiness evidence. The Arduino remains authoritative for safety interlocks and physical confirmations.
+
 ## Pending wire decisions
 
 Confirm schema versioning, IDs and clock synchronization, transport and authentication, sampling cadence, freshness limits, event ordering and deduplication, command payloads and acknowledgement semantics, retries, permissions, and connection recovery. Domain types are frontend contracts and do not define an Arduino, ESP32 or Firebase wire format.

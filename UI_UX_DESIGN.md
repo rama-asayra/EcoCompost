@@ -35,3 +35,7 @@ The reactor grid shows two temperature probes, moisture, NH₃, and reactor load
 Home embeds a compact technical view. An expanded route pairs the same renderer with a keyboard-accessible component list. Numbered points and component hit regions use fixed physical coordinates in both locales. Localized labels and detail sheets follow text direction and text scaling. The selection outline identifies the inspected component.
 
 Twin state comes from the selected controller snapshot. Motion follows reported conveyor direction, cutting and pressing phases, dosing state, and confirmed reactor actuator positions. Buffer fill uses the reported load-cell weight and capacity. Transfer and output pulses require new matching confirmation evidence. The twin freezes for held, stale, disconnected, or unavailable telemetry and respects reduced motion. Visual interpolation is illustrative and never advances machine state.
+
+## Phase 7 live process tracking
+
+Process shows separate buffer and reactor summaries above seven stage cards. Tap a card to expand its live detail sheet. Status labels distinguish active, waiting, blocked, faulted, completed, idle, and unavailable stages. Stage details show update and telemetry timestamps, reading quality, and separate actuator requests and confirmations. A recent event list retains the original batch identities.

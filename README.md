@@ -9,6 +9,13 @@ flutter run -d chrome --web-port 8081
 
 The Android and iOS projects already exist. Android runs require the Android SDK and an emulator or connected phone. iOS builds require macOS and Xcode.
 
+## Review Phase 7 Live Process Tracking in Chrome
+
+1. Run `flutter run -d chrome --web-port 8081`, sign in, and select a demo composter. Open **Live process** from Home and check all seven stages, including the independent buffer and reactor batches.
+2. Tap a stage to open its details. Compare **Blocked transfer** and **Dosing timeout**. Check the reported intake interlock, its related stages, and the retained buffer batch. Run **Verified readiness and discharge** and find the output weight and discharge event.
+3. In **High ammonia**, check the single shared fan, its requests and confirmations, and the actuator timestamps. Compare **Sensor unavailable**, **Stale telemetry**, and **Device disconnected**. Pause and resume to check the held snapshot.
+4. From the Digital Twin, open the intake or transfer details and choose **Open Process**. Switch to Arabic in Profile and repeat at a narrow width with enlarged text.
+
 ## Review the Phase 6 Digital Twin in Chrome
 
 1. Run `flutter pub get` and `flutter run -d chrome --web-port 8081`. Sign in, select a demo composter, and open **Machine overview** on Home. Tap the numbered points or the illustrated components. Open **Expand digital twin** for the full component list and verify the **Open Process** and **Open Reactor** links.

@@ -361,5 +361,20 @@
   "twinRecorded": "حالة المكوّن المسجّلة",
   "twinFill": "نسبة سعة التخزين المستخدمة",
   "twinDataSource": "مصدر البيانات",
-  "twinGeometryLabel": "مخطط جهاز إيكو كومبوست"
+  "twinGeometryLabel": "مخطط جهاز إيكو كومبوست",
+
+  "processStages": "مراحل التشغيل",
+  "processRecentEvents": "آخر أحداث التشغيل",
+  "processNoEvents": "لم تُسجّل أحداث",
+  "processBlocked": "متوقف بسبب قفل الأمان",
+  "processConveying": "نقل المواد",
+  "processVerified": "تم التحقق",
+  "processTelemetry": "آخر بيانات القياس",
+  "processEquipment": "معدات المفاعل",
+  "processPressEvidence": "عدد دورات التقطيع والكبس",
+  "processGateEvidence": "موضع بوابة النقل",
+  "processFeederEvidence": "تأكيد حالة خلاط النشارة والمغذّي اللولبي",
+  "processReportedWeight": "الوزن المُبلّغ عنه / الهدف",
+  "processTransition": "انتقال المرحلة",
+  "processAutomatic": "إجراء تلقائي"
 }

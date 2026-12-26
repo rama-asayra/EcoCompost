@@ -3,6 +3,8 @@ import 'package:ecocompost/data/mock/mock_auth_repository.dart';
 import 'package:ecocompost/data/mock/mock_device_services.dart';
 import 'package:ecocompost/data/simulation/simulation_scenario.dart';
 import 'package:ecocompost/features/dashboard/dashboard.dart';
+import 'package:ecocompost/domain/machine_models.dart';
+import 'package:ecocompost/features/live_process/live_process.dart';
 import 'package:ecocompost/features/onboarding/splash_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -199,6 +201,13 @@ void main() {
       first.reset(SimulationScenario.transferFailure);
       first.setRunning(false);
       await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(NavigationDestination, 'Process'));
+      await tester.pumpAndSettle();
+      final firstProcess = tester
+          .widget<LiveProcess>(find.byType(LiveProcess))
+          .overview;
+      expect(firstProcess.snapshot.deviceId, first.snapshot.deviceId);
+      expect(firstProcess.stage(Subsystem.reactor).batchId, isNull);
       await tapText(tester, 'Profile');
       await tapText(tester, 'Switch device');
       await tapText(tester, 'Demo composter');
@@ -209,6 +218,13 @@ void main() {
       expect(second, isNot(same(first)));
       expect(second.snapshot.deviceId, isNot(first.snapshot.deviceId));
       expect(second.scenario, SimulationScenario.normal);
+      await tester.tap(find.widgetWithText(NavigationDestination, 'Process'));
+      await tester.pumpAndSettle();
+      final secondProcess = tester
+          .widget<LiveProcess>(find.byType(LiveProcess))
+          .overview;
+      expect(secondProcess.snapshot.deviceId, second.snapshot.deviceId);
+      expect(secondProcess.stage(Subsystem.reactor).batchId, '001');
       await tapText(tester, 'Profile');
       await tapText(tester, 'Switch device');
       await tapText(tester, 'Garden Unit');

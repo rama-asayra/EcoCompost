@@ -255,10 +255,11 @@ class MachineSnapshot {
     Iterable<MachineAlert> alerts = const [],
     Iterable<SensorSample> recentSamples = const [],
     this.classification,
-    this.conveyor = ConveyorDirection.stopped,
+    ConveyorDirection? conveyor,
     this.capabilities = const DeviceCapabilities(),
     Map<ReadinessCriterion, CriterionStatus> readiness = const {},
-  }) : subsystems = Map.unmodifiable(subsystems),
+  }) : reportedConveyor = conveyor,
+       subsystems = Map.unmodifiable(subsystems),
        batches = List.unmodifiable(batches),
        samples = List.unmodifiable(samples),
        actuators = List.unmodifiable(actuators),
@@ -280,7 +281,9 @@ class MachineSnapshot {
   final List<MachineAlert> alerts;
   final List<SensorSample> recentSamples;
   final WasteClassification? classification;
-  final ConveyorDirection conveyor;
+  final ConveyorDirection? reportedConveyor;
+  ConveyorDirection get conveyor =>
+      reportedConveyor ?? ConveyorDirection.stopped;
   final DeviceCapabilities capabilities;
   final Map<ReadinessCriterion, CriterionStatus> readiness;
 }
