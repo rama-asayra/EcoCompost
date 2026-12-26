@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../domain/machine_models.dart';
+import '../mock/demo_preferences.dart';
+import 'batch_archive.dart';
 import '../simulation/simulation_engine.dart';
 import '../simulation/simulation_repository.dart';
 import '../simulation/simulation_scenario.dart';
@@ -13,6 +15,8 @@ class SimulationController extends ChangeNotifier {
     DeviceCapabilities capabilities = const DeviceCapabilities(),
     bool active = true,
     Map<String, dynamic>? checkpoint,
+    DemoPreferences? archivePreferences,
+    String? archiveOwnerId,
   }) : _repository = SimulationRepository(
          deviceId: deviceId,
          capabilities: capabilities,
@@ -30,10 +34,21 @@ class SimulationController extends ChangeNotifier {
     }
     _heldTelemetry = _repository.restored || !active;
     snapshot = _repository.snapshot;
+    archiveRunId = checkpoint?['archiveRunId'] as String? ?? _newRunId();
+    if (archivePreferences != null && archiveOwnerId != null) {
+      archive = BatchArchive(
+        archivePreferences,
+        ownerId: archiveOwnerId,
+        deviceId: deviceId,
+      );
+      _archiveBuffer.add((archiveRunId, snapshot));
+      unawaited(_loadArchive());
+    }
     _subscription = _repository.watchSnapshots(_repository.deviceId).listen((
       value,
     ) {
       snapshot = value;
+      _recordArchive(value);
       notifyListeners();
     });
     _startTimer();
@@ -44,6 +59,71 @@ class SimulationController extends ChangeNotifier {
   StreamSubscription<CommandResult>? _commandSubscription;
   Timer? _timer;
   late MachineSnapshot snapshot;
+  BatchArchive? archive;
+  late String archiveRunId;
+  bool archiveFailed = false;
+  bool _disposed = false;
+  final _archiveBuffer = <(String, MachineSnapshot)>[];
+  bool _loadingArchive = false;
+  static int _runSequence = 0;
+  static String _newRunId() =>
+      '${DateTime.now().toUtc().microsecondsSinceEpoch}-${_runSequence++}';
+
+  Future<void> _loadArchive() async {
+    if (_loadingArchive) return;
+    _loadingArchive = true;
+    try {
+      await archive!.load();
+      while (_archiveBuffer.isNotEmpty) {
+        final item = _archiveBuffer.first;
+        await archive!.record(item.$1, item.$2);
+        _archiveBuffer.removeAt(0);
+      }
+      archiveFailed = false;
+    } catch (_) {
+      archiveFailed = true;
+    }
+    _loadingArchive = false;
+    if (!_disposed) notifyListeners();
+  }
+
+  Future<void> retryArchive() async {
+    if (archive == null) return;
+    if (!archive!.loaded || _archiveBuffer.isNotEmpty) {
+      await _loadArchive();
+      return;
+    }
+    try {
+      await archive!.retry();
+      archiveFailed = false;
+    } catch (_) {
+      archiveFailed = true;
+    }
+    if (!_disposed) notifyListeners();
+  }
+
+  void _recordArchive(MachineSnapshot value) {
+    final target = archive;
+    if (target == null) return;
+    if (!target.loaded || _loadingArchive || _archiveBuffer.isNotEmpty) {
+      _archiveBuffer.add((archiveRunId, value));
+      if (!_loadingArchive) unawaited(_loadArchive());
+      return;
+    }
+    unawaited(
+      target
+          .record(archiveRunId, value)
+          .then((_) {
+            archiveFailed = false;
+            if (!_disposed) notifyListeners();
+          })
+          .catchError((Object _) {
+            archiveFailed = true;
+            if (!_disposed) notifyListeners();
+          }),
+    );
+  }
+
   CommandResult? commandResult;
   bool running = true;
   late bool _active;
@@ -54,6 +134,7 @@ class SimulationController extends ChangeNotifier {
     'running': running,
     'speed': speed,
     'engine': _repository.checkpoint(),
+    'archiveRunId': archiveRunId,
   };
   int speed = 1;
   int _commandSequence = 0;
@@ -93,6 +174,7 @@ class SimulationController extends ChangeNotifier {
   void reset([SimulationScenario? scenario]) {
     _commandSubscription?.cancel();
     commandResult = null;
+    archiveRunId = _newRunId();
     _repository.reset(scenario ?? this.scenario);
     _startTimer();
   }
@@ -116,6 +198,7 @@ class SimulationController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _timer?.cancel();
     _subscription.cancel();
     _commandSubscription?.cancel();
