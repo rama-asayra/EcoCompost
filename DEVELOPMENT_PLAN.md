@@ -26,6 +26,10 @@ Implement startup routing, bilingual onboarding, mock authentication, account-sc
 
 Extract a read-only Home projection and dedicated widgets for device telemetry, machine summary, concurrent batches, reactor conditions, activity, and warnings. Preserve dashboard navigation, the existing schematic, device isolation, and simulation safety rules. Review the Chrome walkthrough on port 8081 before starting Phase 6.
 
+## Phase 6 · Interactive Digital Twin
+
+Replace the Home schematic with a responsive, selectable renderer and expanded view. Map motion to snapshot evidence and preserve the existing simulation, device isolation, and checkpoint format. Review the Phase 6 Chrome walkthrough before proceeding.
+
 ## Subsequent phases
 
-Build the state-driven digital twin and complete process and reactor views. Expand alerts, history, analytics and maintenance with English and Arabic coverage. Schedule real hardware and Firebase integration after protocol and interlock review.
+Complete process and reactor views. Expand alerts, history, analytics and maintenance with English and Arabic coverage. Schedule real hardware and Firebase integration after protocol and interlock review.

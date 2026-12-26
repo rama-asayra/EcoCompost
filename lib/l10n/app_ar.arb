@@ -349,5 +349,17 @@
   "homeNoWarnings": "لا توجد تنبيهات في اللقطة الحالية.",
   "homeMomentRecorded": "القيم والأنشطة أدناه من آخر لقطة أبلغ عنها الجهاز.",
   "homeNoOperations": "لا توجد عمليات جارية أو قيد الانتظار",
-  "homeHomeShortcut": "العمليات المباشرة"
+  "homeHomeShortcut": "العمليات المباشرة",
+
+  "twinExpand": "توسيع التوأم الرقمي",
+  "twinTitle": "التوأم الرقمي",
+  "twinIntake": "كاميرا الذكاء الاصطناعي ومدخل المخلفات",
+  "twinFlowNote": "الحركة توضيحية. تفتح النقاط المرقّمة تفاصيل المكوّنات.",
+  "twinComponents": "مكوّنات الجهاز",
+  "twinOpenProcess": "فتح العمليات",
+  "twinOpenReactor": "فتح المفاعل",
+  "twinRecorded": "حالة المكوّن المسجّلة",
+  "twinFill": "نسبة سعة التخزين المستخدمة",
+  "twinDataSource": "مصدر البيانات",
+  "twinGeometryLabel": "مخطط جهاز إيكو كومبوست"
 }

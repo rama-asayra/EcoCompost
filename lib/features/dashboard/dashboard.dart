@@ -14,7 +14,8 @@ import 'simulation_labels.dart';
 import 'machine_presentation.dart';
 import '../home/home_dashboard.dart';
 import '../home/home_overview.dart';
-import '../machine_twin/machine_painter.dart';
+import '../machine_twin/digital_twin.dart';
+import '../machine_twin/twin_details.dart';
 import '../reactor/trend_painter.dart';
 
 class Dashboard extends StatefulWidget {
@@ -305,95 +306,14 @@ class _DashboardState extends State<Dashboard> {
       ),
     ),
   );
-  Widget twin() => panel(
-    Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          strings.machineOverview,
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        const SizedBox(height: 12),
-        AspectRatio(
-          aspectRatio: 340 / 260,
-          child: LayoutBuilder(
-            builder: (context, c) => Stack(
-              children: [
-                Positioned.fill(
-                  child: CustomPaint(
-                    painter: MachinePainter(
-                      List.generate(7, active),
-                      snapshot.observedAt.second,
-                      conveyor: snapshot.conveyor,
-                      labels: [
-                        strings.conveyorLabel,
-                        strings.pressLabel,
-                        strings.buffer,
-                        strings.sawdustLabel,
-                        strings.reactor,
-                        strings.output,
-                      ],
-                      textDirection: Directionality.of(context),
-                      fontFamily: Theme.of(
-                        context,
-                      ).textTheme.bodyMedium?.fontFamily,
-                      mixerOn: snapshot.actuators.any(
-                        (actuator) =>
-                            actuator.kind == ActuatorKind.mixer &&
-                            actuator.confirmed == ActuatorPosition.on,
-                      ),
-                    ),
-                  ),
-                ),
-                ...List.generate(7, (i) {
-                  final positions = [
-                    const Offset(20, 10),
-                    const Offset(139, 65),
-                    const Offset(139, 137),
-                    const Offset(230, 40),
-                    const Offset(145, 180),
-                    const Offset(100, 195),
-                    const Offset(293, 210),
-                  ];
-                  final sizes = [
-                    const Size(118, 75),
-                    const Size(55, 72),
-                    const Size(55, 43),
-                    const Size(60, 100),
-                    const Size(50, 15),
-                    const Size(193, 45),
-                    const Size(40, 35),
-                  ];
-                  return Positioned(
-                    left: positions[i].dx * c.maxWidth / 340,
-                    top: positions[i].dy * c.maxHeight / 260,
-                    width: sizes[i].width * c.maxWidth / 340,
-                    height: sizes[i].height * c.maxHeight / 260,
-                    child: Semantics(
-                      button: true,
-                      label: names[i],
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => showStage(i),
-                      ),
-                    ),
-                  );
-                }),
-              ],
-            ),
-          ),
-        ),
-        Wrap(
-          spacing: 14,
-          children: [
-            EcoStatusChip(status: EcoStatus.active, label: strings.active),
-            EcoStatusChip(status: EcoStatus.idle, label: strings.waitingIdle),
-          ],
-        ),
-        Text(strings.tapAMachineComponentForDetails),
-      ],
-    ),
+  Widget twin() => DigitalTwinCard(
+    controller: demo,
+    onNavigate: (destination) => _navigate(switch (destination) {
+      TwinDestination.process => HomeShortcut.process,
+      TwinDestination.reactor => HomeShortcut.reactor,
+    }),
   );
+
   String chartSensor = 'temperature-1';
 
   String criterionLabel(ReadinessCriterion criterion) => switch (criterion) {
