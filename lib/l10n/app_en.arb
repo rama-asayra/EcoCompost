@@ -421,5 +421,17 @@
         "type": "String"
       }
     }
-  }
+  },
+
+  "twinExpand": "Expand digital twin",
+  "twinTitle": "Digital twin",
+  "twinIntake": "AI camera and intake",
+  "twinFlowNote": "Motion is illustrative. Numbered points open component details.",
+  "twinComponents": "Machine components",
+  "twinOpenProcess": "Open Process",
+  "twinOpenReactor": "Open Reactor",
+  "twinRecorded": "Recorded component state",
+  "twinFill": "Buffer capacity used",
+  "twinDataSource": "Data source",
+  "twinGeometryLabel": "EcoCompost machine layout"
 }

@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/memory_demo_preferences.dart';
+import 'support/dashboard_test_app.dart';
 
 Future<void> tapText(WidgetTester tester, String text) async {
   final target = find.text(text).last;
@@ -31,6 +32,7 @@ Future<void> signInDemo(WidgetTester tester) async {
 }
 
 void main() {
+  useReducedMotionForDashboardTests();
   testWidgets(
     'fresh app restores a device checkpoint and warns on active high temperature',
     (tester) async {

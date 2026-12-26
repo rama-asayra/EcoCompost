@@ -9,6 +9,17 @@ flutter run -d chrome --web-port 8081
 
 The Android and iOS projects already exist. Android runs require the Android SDK and an emulator or connected phone. iOS builds require macOS and Xcode.
 
+## Review the Phase 6 Digital Twin in Chrome
+
+1. Run `flutter pub get` and `flutter run -d chrome --web-port 8081`. Sign in, select a demo composter, and open **Machine overview** on Home. Tap the numbered points or the illustrated components. Open **Expand digital twin** for the full component list and verify the **Open Process** and **Open Reactor** links.
+2. In **Normal concurrent operation**, compare the buffer and reactor batch IDs. Watch the conveyor direction, cutting and pressing phases, and the buffer level as its load-cell sample changes. Inspect the reactor to confirm two temperature probes and oxygen marked **Not installed**.
+3. Try **Sawdust dosing** and **Blocked transfer**. The screw animation ends on dose verification. An occupied reactor keeps the transfer path static. In **Successful transfer**, watch the short material pulse after confirmation and check that the batch IDs update.
+4. Try **High temperature**, **High ammonia**, and **Low moisture**. Compare requested and confirmed states in the detail sheets. High ammonia can show two reasons on the same fan. Rotation, heating, and spraying follow reported confirmation.
+5. Compare **Completion without verified maturity** with **Verified readiness and discharge**. The output stays locked in the unverified case. The verified scenario draws a short output pulse on confirmed discharge and shows the recorded output weight.
+6. Pause the simulator, switch to **Stale telemetry** or **Device disconnected**, or reopen a stored paused device. Check that motion stops and the details identify the reported state. Switch devices and check independent batch IDs, states, and selection. Repeat in Arabic at a narrow width with enlarged text. The physical flow stays in the same orientation.
+
+Mechanism motion is illustrative. The diagram has no actuator controls.
+
 ## Review the Phase 5 Home dashboard in Chrome
 
 1. Run `flutter pub get` and `flutter run -d chrome --web-port 8081`. Use the same origin to retain demo state. A different port has separate storage.
@@ -16,7 +27,7 @@ The Android and iOS projects already exist. Android runs require the Android SDK
 3. Use **Profile** to try **Sawdust dosing**, **Blocked transfer**, **High temperature**, **Low moisture**, **High ammonia**, and **Sensor unavailable**. Check the batch cards, Home activity and warnings, and recent actuator confirmations. The shared ventilation fan can list both ammonia ventilation and periodic aeration.
 4. In the default scenario, Home shows oxygen as uninstalled under the sensor cards. Compare **Low oxygen (optional sensor fitted)** and **Oxygen sensor fault (optional sensor fitted)**. Compare **Stale telemetry** and **Device disconnected**. Pause a running simulation and compare its recorded timestamp and label before and after reloading the same tab and reopening the device.
 5. Compare **Completion without verified maturity** with **Verified readiness and discharge**. Use **Batch history** to check the recorded outcome. The buffer progress bar compares organic weight with the configured preparation target.
-6. Use the Home shortcuts to open Process, Reactor, History, and the existing notifications preview. Tap a component in the unchanged schematic to open its stage details. Use the header switcher to compare two devices with different scenarios.
+6. Use the Home shortcuts to open Process, Reactor, History, and the existing notifications preview. Tap a component in Machine overview to open its details. Use the header switcher to compare two devices with different scenarios.
 7. Switch to Arabic in **Profile**. In Chrome mobile mode, check English and Arabic at narrow and wide widths with enlarged text.
 
 ## Try the simulation in Chrome

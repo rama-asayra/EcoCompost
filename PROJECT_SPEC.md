@@ -18,6 +18,10 @@ The simulator uses provisional 10-step mixing and 12-step ventilation intervals 
 
 Home presents the selected device, source and freshness, parallel batch ownership, organic collection progress, reactor conditions, concurrent operations, and automatic control outcomes from the same device snapshot as Process and Reactor. Readiness verification is separate from organic collection progress. Phase 5 adds the simulator's effective organic preparation target to its snapshot without changing transition rules or checkpoint format.
 
+## Phase 6 Digital Twin
+
+The Digital Twin depicts the documented material path and hardware inventory as an interactive 2D illustration. Component details use the same snapshot as Home, and the visualization follows confirmed actions and reported material evidence without issuing commands.
+
 ## Unresolved
 
 Confirm calibration, setpoints, dosing rules, buffer capacity, maturity criteria, telemetry and command protocol, and mechanical timing with the hardware team. Analytics methods and conversion factors need independent definitions before displaying impact figures.

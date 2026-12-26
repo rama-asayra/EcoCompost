@@ -9,6 +9,8 @@ import 'package:ecocompost/l10n/eco_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/dashboard_test_app.dart';
+
 Widget host(SimulationController controller, {String language = 'en'}) {
   final locale = Locale(language);
   return MaterialApp(
@@ -37,6 +39,7 @@ Future<void> shortcut(WidgetTester tester, String title) async {
 }
 
 void main() {
+  useReducedMotionForDashboardTests();
   testWidgets(
     'shared fan presents concurrent reasons and an unconfirmed command once',
     (tester) async {

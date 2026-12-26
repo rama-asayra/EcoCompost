@@ -14,7 +14,7 @@ EcoCompost uses the tagline “Turn waste into growth.” The brand mark combine
 
 Inter and Cairo are bundled with their SIL Open Font Licenses in `assets/fonts`. English uses Inter and Arabic uses Cairo. Flutter generates the localization classes from `lib/l10n/app_*.arb`. Run `flutter gen-l10n` after changing the catalogs. Use `intl` for displayed measurements and timestamps. Convert UTC timestamps to local device time only when formatting them for display. Supply localized labels to widgets and painters, and keep machine identifiers and values in the shared simulation snapshot.
 
-`lib/core/design_system` contains the tokens, navigation and responsive shell, cards, feedback states, and modal components. The theme applies to the existing shell and representative cards in Home, Process and Reactor. The existing schematic remains the interactive machine overview.
+`lib/core/design_system` contains the tokens, navigation and responsive shell, cards, feedback states, and modal components. The theme applies to the existing shell and representative cards in Home, Process and Reactor. The shared design system also hosts the interactive machine overview.
 
 In a debug build, open **Profile → Design System Showcase** under the simulation settings. Use **العربية** or **English** in the showcase app bar to change its preview language independently. The showcase includes the palette, typography, component states, and interactive detail and confirmation previews.
 
@@ -26,6 +26,12 @@ My Devices shows an empty state for new accounts, device-scoped connection and t
 
 ## Phase 5 Home dashboard
 
-Home prioritizes the selected device, telemetry provenance and freshness, a snapshot-derived machine summary, and separate buffer and reactor batch cards. Collection progress uses the configured organic preparation target. Reactor maturity is a separate verification status. Device shortcuts open the existing tabs and notification preview. The schematic and its component interactions are retained.
+Home prioritizes the selected device, telemetry provenance and freshness, a snapshot-derived machine summary, and separate buffer and reactor batch cards. Collection progress uses the configured organic preparation target. Reactor maturity is a separate verification status. Device shortcuts open the existing tabs and notification preview. Home hosts the compact machine overview.
 
 The reactor grid shows two temperature probes, moisture, NH₃, and reactor load cells. Optional oxygen is listed beneath the grid when uninstalled and shown as a sensor card when fitted. Concurrent activity combines subsystem states with actuator requests and confirmations. Warnings and recent automatic actions use recorded alerts, control demands, and command outcomes. The shared fan appears once in the active actuator list.
+
+## Phase 6 interactive Digital Twin
+
+Home embeds a compact technical view. An expanded route pairs the same renderer with a keyboard-accessible component list. Numbered points and component hit regions use fixed physical coordinates in both locales. Localized labels and detail sheets follow text direction and text scaling. The selection outline identifies the inspected component.
+
+Twin state comes from the selected controller snapshot. Motion follows reported conveyor direction, cutting and pressing phases, dosing state, and confirmed reactor actuator positions. Buffer fill uses the reported load-cell weight and capacity. Transfer and output pulses require new matching confirmation evidence. The twin freezes for held, stale, disconnected, or unavailable telemetry and respects reduced motion. Visual interpolation is illustrative and never advances machine state.
