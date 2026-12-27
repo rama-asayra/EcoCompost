@@ -1,14 +1,80 @@
 import '../../l10n/eco_localizations.dart';
 import '../../data/simulation/simulation_scenario.dart';
 import '../../domain/machine_models.dart';
+import 'machine_presentation.dart';
+import '../reactor/reactor_labels.dart';
+import '../reactor/reactor_overview.dart';
 
 String simulationLabel(String code, EcoLocalizations strings) {
+  if (code.startsWith('control_fault_')) {
+    final stage = Subsystem.values
+        .where((s) => code == 'control_fault_${s.name}')
+        .firstOrNull;
+    if (stage != null) {
+      return strings.controlFaultIn(
+        MachinePresentation(strings).subsystem(stage),
+      );
+    }
+  }
+  if (code.startsWith('control_sensor_')) {
+    final channel = ReactorChannel.values
+        .where((s) => code == 'control_sensor_${s.id}')
+        .firstOrNull;
+    if (channel != null) {
+      return strings.controlSensorMissing(
+        reactorChannelLabel(channel, strings),
+      );
+    }
+  }
+  for (final reason in [
+    ControlReason.highTemperature,
+    ControlReason.highAmmonia,
+    ControlReason.lowOxygen,
+  ]) {
+    if (code == 'control_fan_${reason.name}') {
+      return strings.controlFanSafety(
+        MachinePresentation(strings).controlReason(reason),
+      );
+    }
+    if (code == 'control_heater_${reason.name}') {
+      return strings.controlHeaterSafety(
+        MachinePresentation(strings).controlReason(reason),
+      );
+    }
+  }
   final label = switch (code) {
     'lowTemperature' => strings.lowTemperature,
     'lowMoisture' => strings.lowMoisture,
     'lowOxygen' => strings.lowOxygen,
     'highTemperature' => strings.highTemperature,
     'highAmmonia' => strings.highAmmonia,
+    'control_automatic' => strings.controlAutomatic,
+    'control_manual' => strings.controlManual,
+    'manual_requested' => strings.requested,
+    'manual_acknowledged' => strings.controlPending,
+    'manual_executed' => strings.controlConfirmed,
+    'manual_rejected' => strings.rejected,
+    'manual_failed' => strings.failed,
+    'manual_timedOut' => strings.timedOut,
+    'control_no_reactor' => strings.controlNoReactor,
+    'control_processing_complete' => strings.controlProcessingEnded,
+    'control_processing_required' => strings.controlNeedsProcessing,
+    'control_transfer_active' => strings.controlTransferBusy,
+    'control_output_active' => strings.controlOutputBusy,
+    'control_batch_changed' => strings.controlBatchChanged,
+    'control_temperature_limit' => strings.controlTempLimit,
+    'control_moisture_limit' => strings.controlMoistureLimit,
+    'control_sprayer_running' => strings.controlWaitSprayer,
+    'control_heater_running' => strings.controlWaitHeater,
+    'unsupported_command' => strings.controlUnsupported,
+    'control_interlocked' => strings.controlBlocked,
+    'control_sensor_required' => strings.controlSensorRequired,
+    'safety_fan_required' => strings.controlFanRequired,
+    'manual_required' => strings.controlManualRequired,
+    'control_pending' => strings.controlBusy,
+    'control_unconfirmed' => strings.controlUnconfirmed,
+    'telemetry_unavailable' => strings.unavailable,
+    'simulation_reset' => strings.resetSimulation,
     'idle' => strings.idle,
     'capturing' => strings.capturingWasteImage,
     'conveying' => strings.organicDemo,

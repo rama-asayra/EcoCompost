@@ -45,3 +45,10 @@ Process shows separate buffer and reactor summaries above seven stage cards. Tap
 History has one heading, search field, status filter, and aggregate analytics section. Each record expands directly into batch metadata, available readiness criteria, sensor trends and timestamped readings, complete stored event evidence, and alerts including resolution times. Unrecorded evidence stays unavailable. A batch detail must not embed another History screen.
 
 Record widgets keep the same device/run/batch identity when a live fallback is archived, when another batch completes, and when records move or are filtered. Expansion and readings panels use distinct PageStorage keys scoped to that identity, separate from dashboard scroll offsets. This prevents boolean expansion state from colliding with numeric scroll state. English and Arabic details follow the same evidence and lifecycle behavior.
+
+## Phase 11 · Control & Maintenance
+
+Reactor and Profile open one compact, device-scoped simulation control view. Short mode choices and ON/OFF buttons require a confirmation dialog. Pending, rejected, failed and confirmed outcomes use localized text; requested positions never replace confirmed evidence. Held or unavailable telemetry disables submission. Maintenance lists essential active faults, actuator confirmation and installed sensor availability. Optional absent hardware, setpoints, calibration writes and unsupported mechanical controls are not added. Layouts wrap for large text and Arabic RTL.
+
+
+The manual mode indicator reports the adapter mode, not reactor availability. When its batch finishes processing, show that reason, disable manual actuator buttons, and retain the return to Automatic action. Each outcome names its command and localized blocking condition. Opening a new confirmation dismisses previous feedback so a prior rejection cannot appear to describe the new command.

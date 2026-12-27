@@ -77,3 +77,10 @@ Storage holds the latest successfully written checkpoints in one browser profile
 - `DeviceRepository` and `DeviceManagementController` scope device lookup and mutation to the demo account. Local device relationships and checkpoints are scoped by account and device. A production backend must authenticate the caller and authorize ownership independently of these frontend checks.
 - `ProvisioningService` is the future ESP32 provisioning seam. The mock never accesses networks or persists or logs Wi-Fi passwords. Production pairing needs proof of device control and backend authorization before claiming ownership.
 - Firebase, real email delivery, physical device discovery, and cloud batch storage are outside this phase.
+
+
+## Review Phase 11 manual control feedback
+
+The default demonstration reactor processes for 36 simulated seconds (9 wall-clock seconds at 4x). Manual mode remains selected after completion; this does not permit operating a completed batch. If controls report processing complete, return to Profile and reset the simulation to test with a fresh processing batch. The cycle is not paused or extended by entering Manual.
+
+Open Reactor or Profile > Control & maintenance. Enter Manual and wait for confirmation. Test each actuator On, wait for confirmed On, then Off and wait for confirmed Off; reset between test sequences if the accelerated batch finishes. Stop the sprayer before testing heating and stop heating before testing the sprayer. In the high-temperature scenario, verify the heater reports its temperature limit and the fan cannot stop while cooling is required. Check that a new confirmation clears prior rejection feedback, and return to Automatic. Repeat in Arabic. These remain provisional simulation interlocks; Arduino owns physical safety.

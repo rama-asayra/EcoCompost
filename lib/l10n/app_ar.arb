@@ -438,5 +438,65 @@
   "notificationEvidence": "الأدلة المسجلة",
   "notificationCritical": "حرج",
   "notificationInformation": "معلومات",
-  "notificationRetry": "إعادة محاولة التخزين"
+  "notificationRetry": "إعادة محاولة التخزين",
+  "controlMaintenance": "التحكم والصيانة",
+  "controlAutomatic": "تلقائي",
+  "controlManual": "يدوي",
+  "controlNotice": "محاكاة فقط. الأردوينو مسؤول عن السلامة الفعلية وتأكيد التنفيذ.",
+  "controlConfirm": "إرسال أمر المحاكاة هذا؟",
+  "controlPending": "بانتظار تأكيد التنفيذ",
+  "controlConfirmed": "تم تأكيد التنفيذ",
+  "controlBlocked": "قفل السلامة نشط",
+  "controlSensorRequired": "بيانات المستشعر غير متاحة",
+  "controlFanRequired": "التهوية مطلوبة",
+  "controlManualRequired": "اختر الوضع اليدوي أولاً",
+  "controlBusy": "يوجد أمر قيد الانتظار",
+  "controlUnconfirmed": "التنفيذ غير مؤكد",
+  "controlComponents": "الصيانة",
+  "controlNoFaults": "لا توجد أعطال نشطة",
+  "controlEnterManual": "تتوقف الجداول التلقائية. تبقى تهوية السلامة نشطة.",
+  "controlReturnAuto": "تُمسح الطلبات اليدوية ويُستأنف التحكم التلقائي بعد التأكيد.",
+  "controlNoReactor": "لا توجد دفعة في المفاعل",
+  "controlProcessingEnded": "اكتملت المعالجة. أعد ضبط المحاكاة من الملف الشخصي لاختبار التحكم.",
+  "controlNeedsProcessing": "يتطلب التحكم اليدوي دفعة قيد المعالجة.",
+  "controlTransferBusy": "نقل الدفعة جارٍ",
+  "controlOutputBusy": "التفريغ جارٍ",
+  "controlBatchChanged": "تغيرت دفعة المفاعل",
+  "controlFaultIn": "عالج عطل {component}",
+  "@controlFaultIn": {
+    "placeholders": {
+      "component": {
+        "type": "String"
+      }
+    }
+  },
+  "controlSensorMissing": "قراءة {sensor} غير متاحة",
+  "@controlSensorMissing": {
+    "placeholders": {
+      "sensor": {
+        "type": "String"
+      }
+    }
+  },
+  "controlTempLimit": "تم بلوغ حد الحرارة",
+  "controlMoistureLimit": "تم بلوغ حد الرطوبة",
+  "controlWaitSprayer": "انتظر توقف رشاش الماء",
+  "controlWaitHeater": "انتظر توقف وسادات التسخين",
+  "controlFanSafety": "المروحة مطلوبة: {reason}",
+  "@controlFanSafety": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "controlHeaterSafety": "التسخين محظور: {reason}",
+  "@controlHeaterSafety": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "controlUnsupported": "أمر تحكم غير مدعوم"
 }

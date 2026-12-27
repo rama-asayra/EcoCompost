@@ -498,6 +498,7 @@ class _Events extends StatelessWidget {
                 ProcessEventKind.automaticAction => s.processAutomatic,
                 ProcessEventKind.discharge => s.discharged,
                 ProcessEventKind.fault => s.faultStatus,
+                ProcessEventKind.command => s.controlMaintenance,
               },
             ),
             [

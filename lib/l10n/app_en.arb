@@ -510,5 +510,65 @@
   "notificationEvidence": "Recorded evidence",
   "notificationCritical": "Critical",
   "notificationInformation": "Information",
-  "notificationRetry": "Retry storage"
+  "notificationRetry": "Retry storage",
+  "controlMaintenance": "Control & maintenance",
+  "controlAutomatic": "Automatic",
+  "controlManual": "Manual",
+  "controlNotice": "Simulation only. Arduino owns physical safety and confirmation.",
+  "controlConfirm": "Send this simulated command?",
+  "controlPending": "Pending confirmation",
+  "controlConfirmed": "Confirmed",
+  "controlBlocked": "Safety interlock active",
+  "controlSensorRequired": "Sensor evidence unavailable",
+  "controlFanRequired": "Ventilation required",
+  "controlManualRequired": "Select manual mode first",
+  "controlBusy": "Another command is pending",
+  "controlUnconfirmed": "Execution unconfirmed",
+  "controlComponents": "Maintenance",
+  "controlNoFaults": "No active faults",
+  "controlEnterManual": "Automatic schedules pause. Safety ventilation remains active.",
+  "controlReturnAuto": "Manual requests clear. Automatic control resumes after confirmation.",
+  "controlNoReactor": "No reactor batch",
+  "controlProcessingEnded": "Processing complete. Reset simulation in Profile to test controls.",
+  "controlNeedsProcessing": "Manual controls need a processing batch.",
+  "controlTransferBusy": "Batch transfer in progress",
+  "controlOutputBusy": "Discharge in progress",
+  "controlBatchChanged": "Reactor batch changed",
+  "controlFaultIn": "Resolve {component} fault",
+  "@controlFaultIn": {
+    "placeholders": {
+      "component": {
+        "type": "String"
+      }
+    }
+  },
+  "controlSensorMissing": "{sensor} reading unavailable",
+  "@controlSensorMissing": {
+    "placeholders": {
+      "sensor": {
+        "type": "String"
+      }
+    }
+  },
+  "controlTempLimit": "Temperature limit reached",
+  "controlMoistureLimit": "Moisture limit reached",
+  "controlWaitSprayer": "Wait for sprayer to stop",
+  "controlWaitHeater": "Wait for heating pads to stop",
+  "controlFanSafety": "Fan required: {reason}",
+  "@controlFanSafety": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "controlHeaterSafety": "Heating blocked: {reason}",
+  "@controlHeaterSafety": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "controlUnsupported": "Unsupported control"
 }

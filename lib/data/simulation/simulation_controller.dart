@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../domain/machine_models.dart';
+import '../../domain/machine_repository.dart';
 import '../mock/demo_preferences.dart';
 import 'batch_archive.dart';
 import 'notification_store.dart';
@@ -157,6 +158,16 @@ class SimulationController extends ChangeNotifier {
   }
 
   CommandResult? commandResult;
+  ControlCommand? controlCommand;
+
+  /// Dismiss presentation only; recorded command evidence remains in history.
+  void dismissControlFeedback() {
+    if (controlPending) return;
+    controlCommand = null;
+    commandResult = null;
+    notifyListeners();
+  }
+
   bool running = true;
   late bool _active;
   late bool _heldTelemetry;
@@ -206,13 +217,44 @@ class SimulationController extends ChangeNotifier {
   void reset([SimulationScenario? scenario]) {
     _commandSubscription?.cancel();
     commandResult = null;
+    controlCommand = null;
+    _repository.failPending();
     archiveRunId = _newRunId();
     _repository.reset(scenario ?? this.scenario);
     _startTimer();
   }
 
+  bool get controlPending =>
+      commandResult?.status == CommandStatus.requested ||
+      commandResult?.status == CommandStatus.acknowledged;
+
+  void requestControl({
+    OperatingMode? mode,
+    ActuatorKind? actuator,
+    ActuatorPosition? position,
+  }) {
+    if (controlPending) return;
+    final id =
+        'simulation-command-$archiveRunId-${DateTime.now().toUtc().microsecondsSinceEpoch}-${++_commandSequence}';
+    _commandSubscription?.cancel();
+    final command = mode != null
+        ? ControlCommand.mode(id, snapshot.observedAt, mode)
+        : ControlCommand.actuator(id, snapshot.observedAt, actuator, position);
+    controlCommand = command;
+    commandResult = null;
+    _commandSubscription = _repository
+        .watchCommand(snapshot.deviceId, id)
+        .listen((result) {
+          commandResult = result;
+          if (!_disposed) notifyListeners();
+        });
+    unawaited(_repository.submitCommand(snapshot.deviceId, command));
+  }
+
   void retryPreparation() {
-    final id = 'simulation-command-${++_commandSequence}';
+    controlCommand = null;
+    final id =
+        'simulation-command-$archiveRunId-${DateTime.now().toUtc().microsecondsSinceEpoch}-${++_commandSequence}';
     _commandSubscription?.cancel();
     _commandSubscription = _repository
         .watchCommand(_repository.deviceId, id)

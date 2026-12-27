@@ -12,6 +12,7 @@ import '../../domain/machine_models.dart';
 import 'simulation_labels.dart';
 import 'machine_presentation.dart';
 import '../home/home_dashboard.dart';
+import '../control/control_maintenance.dart';
 import '../home/home_overview.dart';
 import '../live_process/live_process.dart';
 import '../live_process/process_overview.dart';
@@ -252,8 +253,16 @@ class _DashboardState extends State<Dashboard> {
     }),
   );
 
-  Widget reactor() =>
-      ReactorMonitoring(overview: ReactorOverview(snapshot, held: demo.isHeld));
+  Widget reactor() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      EcoSecondaryButton(
+        label: strings.controlMaintenance,
+        onPressed: _showControls,
+      ),
+      ReactorMonitoring(overview: ReactorOverview(snapshot, held: demo.isHeld)),
+    ],
+  );
 
   Widget process() =>
       LiveProcess(overview: ProcessOverview(snapshot), onOpenStage: showStage);
@@ -372,6 +381,10 @@ class _DashboardState extends State<Dashboard> {
           ),
         ),
         pair(strings.connection, strings.simulationOnly),
+        EcoSecondaryButton(
+          label: strings.controlMaintenance,
+          onPressed: _showControls,
+        ),
         controls(),
         if (widget.deviceName != null)
           pair(strings.deviceName, widget.deviceName!),
@@ -385,6 +398,37 @@ class _DashboardState extends State<Dashboard> {
       ],
     ),
   );
+  void _showControls() {
+    final controller = demo;
+    final deviceName = widget.deviceName ?? snapshot.deviceId;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => Scaffold(
+          appBar: AppBar(
+            title: Text(
+              EcoLocalizations.of(context).labelValue(
+                EcoLocalizations.of(context).controlMaintenance,
+                deviceName,
+              ),
+            ),
+          ),
+          body: ListenableBuilder(
+            listenable: controller,
+            builder: (context, _) => Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [ControlMaintenance(controller: controller)],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   void _showNotifications({String? run, String? batch}) {
     final controller = demo;
     Navigator.of(context).push(

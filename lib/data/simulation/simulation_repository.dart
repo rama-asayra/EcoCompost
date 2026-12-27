@@ -21,6 +21,7 @@ class SimulationRepository implements MachineRepository, CommandRepository {
     this.deviceId = SimulationEngine.deviceId,
     this.parameters = const SimulationParameters(),
     this.capabilities = const DeviceCapabilities(),
+    this.failManualConfirmation = false,
     Map<String, dynamic>? checkpoint,
   }) {
     if (checkpoint != null) {
@@ -29,6 +30,31 @@ class SimulationRepository implements MachineRepository, CommandRepository {
           SimulationScenario.values.byName(checkpoint['scenario'] as String),
         );
         _engine.restoreCheckpoint(checkpoint);
+        // A restart cannot confirm a command whose result was not recorded.
+        for (final row
+            in (checkpoint['pendingControls'] as List? ?? const [])) {
+          final data = row as Map<String, dynamic>;
+          final id = data['id'] as String;
+          final at = DateTime.parse(data['at'] as String);
+          final command = data['mode'] != null
+              ? ControlCommand.mode(
+                  id,
+                  at,
+                  OperatingMode.values.byName(data['mode'] as String),
+                )
+              : ControlCommand.actuator(
+                  id,
+                  at,
+                  ActuatorKind.values.byName(data['actuator'] as String),
+                  ActuatorPosition.values.byName(data['position'] as String),
+                );
+          _commands[id] = command;
+          _commandBatches[id] = data['batch'] as String?;
+          if (data['applied'] == true) _applied[id] = _engine.step;
+          _record(id, CommandStatus.failed, 'control_unconfirmed');
+          _commands.remove(id);
+          _applied.remove(id);
+        }
         restored = true;
         return;
       } on Object {
@@ -41,22 +67,47 @@ class SimulationRepository implements MachineRepository, CommandRepository {
   final String deviceId;
   final SimulationParameters parameters;
   final DeviceCapabilities capabilities;
+  final bool failManualConfirmation;
   final _snapshots = StreamController<MachineSnapshot>.broadcast(sync: true);
   final _results = StreamController<CommandResult>.broadcast(sync: true);
   final _commands = <String, MachineCommand>{};
   final _latest = <String, CommandResult>{};
+  final _applied = <String, int>{};
+  final _commandBatches = <String, String?>{};
   late SimulationEngine _engine;
   bool restored = false;
-  Map<String, dynamic> checkpoint() => _engine.checkpoint();
+  Map<String, dynamic> checkpoint() => {
+    ..._engine.checkpoint(),
+    'pendingControls': [
+      for (final command in _commands.values.whereType<ControlCommand>())
+        {
+          'id': command.id,
+          'at': command.requestedAt.toIso8601String(),
+          'mode': command.mode?.name,
+          'actuator': command.actuator?.name,
+          'position': command.position?.name,
+          'batch': _commandBatches[command.id],
+          'applied': _applied.containsKey(command.id),
+        },
+    ],
+  };
 
   MachineSnapshot get snapshot => _engine.snapshot;
   SimulationScenario get scenario => _engine.scenario;
 
-  void reset([SimulationScenario scenario = SimulationScenario.normal]) {
+  void failPending() {
+    if (_commands.isEmpty) return;
     for (final command in _commands.values.toList()) {
       _record(command.id, CommandStatus.failed, 'simulation_reset');
     }
     _commands.clear();
+    _applied.clear();
+    _commandBatches.clear();
+    _snapshots.add(snapshot);
+  }
+
+  void reset([SimulationScenario scenario = SimulationScenario.normal]) {
+    failPending();
     _engine = _newEngine(scenario);
     _snapshots.add(snapshot);
   }
@@ -65,6 +116,7 @@ class SimulationRepository implements MachineRepository, CommandRepository {
     simulatedDeviceId: deviceId,
     scenario: scenario,
     parameters: parameters,
+    failManualConfirmation: failManualConfirmation,
     capabilities: switch (scenario) {
       SimulationScenario.lowOxygen || SimulationScenario.oxygenUnavailable =>
         const DeviceCapabilities(oxygenInstalled: true),
@@ -78,8 +130,50 @@ class SimulationRepository implements MachineRepository, CommandRepository {
       if (snapshot.telemetry != TelemetryStatus.live) {
         _record(command.id, CommandStatus.timedOut, 'telemetry_unavailable');
         _commands.remove(command.id);
+        _applied.remove(command.id);
       } else if (_latest[command.id]!.status == CommandStatus.requested) {
         _record(command.id, CommandStatus.acknowledged);
+      } else if (command is ControlCommand) {
+        final blocked =
+            command.mode != OperatingMode.automatic &&
+                _commandBatches[command.id] !=
+                    snapshot.subsystems[Subsystem.reactor]?.batchId
+            ? 'control_batch_changed'
+            : _engine.controlBlock(command);
+        if (blocked != null) {
+          _record(command.id, CommandStatus.rejected, blocked);
+          _commands.remove(command.id);
+          _applied.remove(command.id);
+        } else if (!_applied.containsKey(command.id)) {
+          _engine.applyControl(command);
+          _applied[command.id] = _engine.step;
+        } else {
+          final state = snapshot.actuators
+              .where((a) => a.kind == command.actuator)
+              .firstOrNull;
+          final confirmed = command.mode != null
+              ? snapshot.operatingMode == command.mode &&
+                    snapshot.actuators.every(
+                      (a) =>
+                          a.confirmed != null &&
+                          a.commanded == a.confirmed &&
+                          (command.mode != OperatingMode.manual ||
+                              a.kind == ActuatorKind.ventilationFan ||
+                              a.confirmed == ActuatorPosition.off),
+                    )
+              : state?.confirmed == command.position &&
+                    state?.commanded == command.position &&
+                    state?.confirmedAt != null;
+          if (confirmed || _engine.step - _applied[command.id]! >= 8) {
+            _record(
+              command.id,
+              confirmed ? CommandStatus.executed : CommandStatus.failed,
+              confirmed ? null : 'control_unconfirmed',
+            );
+            _commands.remove(command.id);
+            _applied.remove(command.id);
+          }
+        }
       } else {
         final executed = _engine.retryPreparation();
         _record(
@@ -160,13 +254,26 @@ class SimulationRepository implements MachineRepository, CommandRepository {
       updatedAt: _engine.now,
       reasonCode: reason,
     );
+    final command = _commands[id];
+    if (command is ControlCommand) {
+      _engine.recordControl(
+        command,
+        status,
+        reason,
+        batchId: _commandBatches[id],
+        cancelIntent: _applied.containsKey(id),
+      );
+    }
     _latest[id] = result;
     if (_latest.length > 256) {
       final old = _latest.keys.firstWhere(
         (key) => !_commands.containsKey(key) && key != id,
         orElse: () => id,
       );
-      if (old != id) _latest.remove(old);
+      if (old != id) {
+        _latest.remove(old);
+        _commandBatches.remove(old);
+      }
     }
     _results.add(result);
     return result;
@@ -180,11 +287,26 @@ class SimulationRepository implements MachineRepository, CommandRepository {
     _checkDevice(deviceId);
     final existing = _latest[command.id];
     if (existing != null) return existing;
-    if (command is! RetryPreparationCommand) {
+    if (command is ControlCommand) {
+      _commands[command.id] = command;
+      _commandBatches[command.id] =
+          snapshot.subsystems[Subsystem.reactor]?.batchId;
+      final blocked = _commands.length > 1
+          ? 'control_pending'
+          : _engine.controlBlock(command);
+      if (blocked != null) {
+        final result = _record(command.id, CommandStatus.rejected, blocked);
+        _commands.remove(command.id);
+        _snapshots.add(snapshot);
+        return result;
+      }
+    } else if (command is! RetryPreparationCommand) {
       return _record(command.id, CommandStatus.rejected, 'unsupported_command');
     }
     _commands[command.id] = command;
-    return _record(command.id, CommandStatus.requested);
+    final result = _record(command.id, CommandStatus.requested);
+    _snapshots.add(snapshot);
+    return result;
   }
 
   @override

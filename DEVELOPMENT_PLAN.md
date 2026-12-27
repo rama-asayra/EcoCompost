@@ -41,3 +41,7 @@ Complete reactor views. Expand alerts, history, analytics and maintenance with E
 ## Phase 10 · Notifications
 
 Provide a compact bilingual local inbox with severity and lifecycle filters, unread counts, persistent read/acknowledgement states, recorded evidence and identity-preserving batch/stage navigation. Reuse recorded simulation and archived evidence only. Validate generation, replay/reset/restart identity, storage and device isolation, read states, navigation and Arabic RTL with focused tests and the full Flutter checks. Stop for review before Phase 11. Real push delivery remains outside this simulation phase.
+
+## Phase 11 · Control & Maintenance
+
+Add simulation-only automatic/manual control through the existing device-scoped command repository. The compact view opens from Reactor or Profile, confirms user intent before submission, and renders reported mode, requested positions and independent confirmations. Manual control is limited to the mixer, shared fan, sprayer and heating pads. Maintenance shows active faults and reported actuator/sensor availability. History and the local inbox retain command outcomes. Preserve English/Arabic RTL and narrow layouts. Stop for review before Phase 12.

@@ -173,6 +173,7 @@ class HistoryBatchCard extends StatelessWidget {
                         ),
                         ProcessEventKind.discharge => s.discharged,
                         ProcessEventKind.fault => s.faultStatus,
+                        ProcessEventKind.command => s.controlMaintenance,
                       },
                       if (event.reasonCode != null)
                         simulationLabel(event.reasonCode!, s),

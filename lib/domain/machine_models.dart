@@ -84,7 +84,9 @@ class ControlDemand {
   final double? threshold;
 }
 
-enum ProcessEventKind { transition, automaticAction, discharge, fault }
+enum OperatingMode { automatic, manual }
+
+enum ProcessEventKind { transition, automaticAction, discharge, fault, command }
 
 enum AlertSeverity { information, warning, critical }
 
@@ -189,6 +191,8 @@ class ProcessEvent {
     this.outputGrams,
     this.threshold,
     this.result,
+    this.commandId,
+    this.requestedMode,
   });
 
   final String id;
@@ -203,6 +207,8 @@ class ProcessEvent {
   final double? outputGrams;
   final double? threshold;
   final CommandStatus? result;
+  final String? commandId;
+  final OperatingMode? requestedMode;
 }
 
 class MachineAlert {
@@ -274,6 +280,7 @@ class MachineSnapshot {
     Iterable<BatchRecord> batches = const [],
     Iterable<SensorSample> samples = const [],
     Iterable<ActuatorState> actuators = const [],
+    this.operatingMode = OperatingMode.automatic,
     this.telemetry = TelemetryStatus.live,
     this.bufferCapacityGrams,
     this.preparationTargetGrams,
@@ -302,6 +309,7 @@ class MachineSnapshot {
   final List<BatchRecord> batches;
   final List<SensorSample> samples;
   final List<ActuatorState> actuators;
+  final OperatingMode operatingMode;
   final TelemetryStatus telemetry;
   final double? bufferCapacityGrams, preparationTargetGrams;
   final ReactorReferences? reactorReferences;
