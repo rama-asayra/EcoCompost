@@ -16,6 +16,8 @@ class SimulationArchiveCodec {
 extension SimulationCheckpoint on SimulationEngine {
   Map<String, dynamic> checkpoint() => {
     'scenario': scenario.name,
+    'mode': operatingMode.name,
+    'manual': _manual.map((key, value) => MapEntry(key.name, value.name)),
     'step': step,
     'nextBatch': _nextBatch,
     'nextEvent': _nextEvent,
@@ -60,6 +62,15 @@ extension SimulationCheckpoint on SimulationEngine {
 
   /// Called on a new engine. A failed decode is discarded by the caller.
   void restoreCheckpoint(Map<String, dynamic> data) {
+    operatingMode = OperatingMode.values.byName(
+      data['mode'] as String? ?? 'automatic',
+    );
+    _manual.clear();
+    for (final entry
+        in (data['manual'] as Map<String, dynamic>? ?? {}).entries) {
+      _manual[ActuatorKind.values.byName(entry.key)] = ActuatorPosition.values
+          .byName(entry.value as String);
+    }
     step = data['step'] as int;
     _nextBatch = data['nextBatch'] as int;
     _nextEvent = data['nextEvent'] as int;
@@ -151,6 +162,7 @@ extension SimulationCheckpoint on SimulationEngine {
     }
     snapshot = MachineSnapshot(
       deviceId: simulatedDeviceId,
+      operatingMode: operatingMode,
       source: DataSource.simulated,
       observedAt: observed,
       telemetry: TelemetryStatus.values.byName(data['telemetry'] as String),
@@ -327,6 +339,8 @@ List<Object?> _eventData(ProcessEvent e) => [
   e.outputGrams,
   e.threshold,
   e.result?.name,
+  e.commandId,
+  e.requestedMode?.name,
 ];
 ProcessEvent _eventFrom(Object? data) {
   final row = data as List;
@@ -343,6 +357,10 @@ ProcessEvent _eventFrom(Object? data) {
     outputGrams: _number(row[9]),
     threshold: _number(row[10]),
     result: _optional(CommandStatus.values, row[11]),
+    commandId: row.length > 12 ? row[12] as String? : null,
+    requestedMode: row.length > 13
+        ? _optional(OperatingMode.values, row[13])
+        : null,
   );
 }
 

@@ -34,3 +34,25 @@ abstract interface class CommandRepository {
   /// Emits the latest lifecycle result and subsequent updates.
   Stream<CommandResult> watchCommand(String deviceId, String commandId);
 }
+
+/// Intent only. Execution requires authoritative adapter evidence.
+class ControlCommand implements MachineCommand {
+  const ControlCommand.mode(this.id, this.requestedAt, this.mode)
+    : actuator = null,
+      position = null;
+  const ControlCommand.actuator(
+    this.id,
+    this.requestedAt,
+    this.actuator,
+    this.position,
+  ) : mode = null;
+  @override
+  final String id;
+  @override
+  final DateTime requestedAt;
+  final OperatingMode? mode;
+  final ActuatorKind? actuator;
+  final ActuatorPosition? position;
+  @override
+  String get capabilityCode => 'reactor_control';
+}

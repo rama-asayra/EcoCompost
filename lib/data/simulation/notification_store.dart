@@ -172,6 +172,14 @@ class NotificationStore extends ChangeNotifier {
         changed = true;
         continue;
       }
+      // Keep intermediate command evidence in history, with one terminal inbox notice.
+      if (e.kind == ProcessEventKind.command &&
+          (e.commandId == null ||
+              e.result == CommandStatus.requested ||
+              e.result == CommandStatus.acknowledged ||
+              e.result == null)) {
+        continue;
+      }
       // Only recorded, confirmed sensor-driven actions add sensor notices.
       if (e.kind == ProcessEventKind.automaticAction &&
           (e.trigger == null || e.result != CommandStatus.executed)) {
@@ -194,7 +202,9 @@ class NotificationStore extends ChangeNotifier {
           time: e.startedAt,
           severity:
               (e.kind == ProcessEventKind.fault ||
-                  e.kind == ProcessEventKind.automaticAction)
+                  e.kind == ProcessEventKind.automaticAction ||
+                  (e.kind == ProcessEventKind.command &&
+                      e.result != CommandStatus.executed))
               ? AlertSeverity.warning
               : AlertSeverity.information,
           batch: e.batchId,

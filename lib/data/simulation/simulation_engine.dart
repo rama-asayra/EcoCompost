@@ -1,4 +1,5 @@
 import '../../domain/machine_models.dart';
+import '../../domain/machine_repository.dart';
 import 'simulation_scenario.dart';
 import 'reactor_control.dart';
 
@@ -14,6 +15,7 @@ class SimulationEngine {
     this.scenario = SimulationScenario.normal,
     this.parameters = const SimulationParameters(),
     this.capabilities = const DeviceCapabilities(),
+    this.failManualConfirmation = false,
   }) : _reactorControl = ReactorControl(parameters) {
     _batches['002'] = BatchRecord(
       id: '002',
@@ -87,6 +89,7 @@ class SimulationEngine {
   final SimulationScenario scenario;
   final SimulationParameters parameters;
   final DeviceCapabilities capabilities;
+  final bool failManualConfirmation;
   final ReactorControl _reactorControl;
   final _filtered = <String, SensorSample>{};
   final _start = DateTime.utc(2026, 1, 1, 8);
@@ -100,6 +103,160 @@ class SimulationEngine {
   List<ProcessEvent> get events => List.unmodifiable(_events);
   List<SensorSample> get history => List.unmodifiable(_history);
   late MachineSnapshot snapshot;
+  OperatingMode operatingMode = OperatingMode.automatic;
+  final _manual = <ActuatorKind, ActuatorPosition>{};
+
+  // Provisional demo guards. Arduino independently owns physical safety.
+  String? controlBlock(ControlCommand command, {List<SensorSample>? readings}) {
+    final evidence = readings ?? snapshot.samples;
+    final observedAt = readings == null ? snapshot.observedAt : now;
+    if (snapshot.telemetry != TelemetryStatus.live || !_publishing) {
+      return 'telemetry_unavailable';
+    }
+    if (command.mode == OperatingMode.automatic) return null;
+    if (_reactorId == null) return 'control_no_reactor';
+    if (_batches[_reactorId]?.stage != BatchStage.processing) {
+      return _batches[_reactorId]?.stage == BatchStage.processed
+          ? 'control_processing_complete'
+          : 'control_processing_required';
+    }
+    if (_states[Subsystem.transfer]?.state == OperatingState.active) {
+      return 'control_transfer_active';
+    }
+    if (_states[Subsystem.output]?.state == OperatingState.active) {
+      return 'control_output_active';
+    }
+    final fault = _states.values
+        .where((s) => s.state == OperatingState.fault)
+        .firstOrNull;
+    if (fault != null) return 'control_fault_${fault.subsystem.name}';
+    if (command.mode == OperatingMode.manual) return null;
+    if (operatingMode != OperatingMode.manual) return 'manual_required';
+    final kind = command.actuator;
+    if (kind == null ||
+        ![
+          ActuatorPosition.on,
+          ActuatorPosition.off,
+        ].contains(command.position)) {
+      return 'unsupported_command';
+    }
+    final demands = _reactorControl.evaluate(
+      evidence,
+      age: _reactorAge,
+      processing: true,
+    );
+    final safetyDemand = demands[ActuatorKind.ventilationFan]!
+        .where((d) => d.reading != null)
+        .firstOrNull;
+    if (kind == ActuatorKind.ventilationFan &&
+        command.position == ActuatorPosition.off &&
+        safetyDemand != null) {
+      return 'control_fan_${safetyDemand.reason.name}';
+    }
+    if (command.position == ActuatorPosition.off) return null;
+    final requiredIds = [
+      'temperature-1',
+      'temperature-2',
+      'moisture',
+      'ammonia',
+      if (capabilities.oxygenInstalled) 'oxygen',
+    ];
+    for (final id in requiredIds) {
+      if (!evidence.any(
+        (s) =>
+            s.sensorId == id &&
+            s.batchId == _reactorId &&
+            s.value != null &&
+            s.observedAt == observedAt,
+      )) {
+        return 'control_sensor_$id';
+      }
+    }
+    if (kind == ActuatorKind.heater) {
+      if (evidence
+          .where((s) => s.kind == SensorKind.temperature)
+          .any((s) => s.value! >= parameters.coolingAbove)) {
+        return 'control_temperature_limit';
+      }
+      if (safetyDemand != null) {
+        return 'control_heater_${safetyDemand.reason.name}';
+      }
+      if (_manual[ActuatorKind.waterPump] == ActuatorPosition.on ||
+          _actuators[ActuatorKind.waterPump]?.confirmed ==
+              ActuatorPosition.on ||
+          _pendingActions[ActuatorKind.waterPump]?.commanded ==
+              ActuatorPosition.on) {
+        return 'control_sprayer_running';
+      }
+    }
+    if (kind == ActuatorKind.waterPump) {
+      if (evidence.firstWhere((s) => s.sensorId == 'moisture').value! >=
+          (parameters.monitoringMoistureMaximum ?? parameters.wateringBelow)) {
+        return 'control_moisture_limit';
+      }
+      if (_manual[ActuatorKind.heater] == ActuatorPosition.on ||
+          _actuators[ActuatorKind.heater]?.confirmed == ActuatorPosition.on ||
+          _pendingActions[ActuatorKind.heater]?.commanded ==
+              ActuatorPosition.on) {
+        return 'control_heater_running';
+      }
+    }
+    return null;
+  }
+
+  void applyControl(ControlCommand command) {
+    if (command.mode case final mode?) {
+      operatingMode = mode;
+      _manual.clear();
+    } else {
+      _manual[command.actuator!] = command.position!;
+    }
+    _publish(recordSamples: false);
+  }
+
+  void recordControl(
+    ControlCommand command,
+    CommandStatus status,
+    String? reason, {
+    String? batchId,
+    bool cancelIntent = false,
+  }) {
+    if (cancelIntent &&
+        (status == CommandStatus.failed ||
+            status == CommandStatus.timedOut ||
+            status == CommandStatus.rejected)) {
+      _manual.remove(command.actuator);
+    }
+    _events.add(
+      ProcessEvent(
+        id: 'event-${_nextEvent++}',
+        kind: ProcessEventKind.command,
+        commandId: command.id,
+        requestedMode: command.mode,
+        subsystem: Subsystem.reactor,
+        batchId: batchId,
+        startedAt: command.requestedAt,
+        endedAt: now,
+        reasonCode:
+            reason ??
+            (status == CommandStatus.executed && command.mode != null
+                ? 'control_${command.mode!.name}'
+                : 'manual_${status.name}'),
+        result: status,
+        actuator: command.actuator == null
+            ? null
+            : ActuatorState(
+                kind: command.actuator!,
+                commanded: command.position,
+                commandedAt: command.requestedAt,
+                confirmed: _actuators[command.actuator]?.confirmed,
+                confirmedAt: _actuators[command.actuator]?.confirmedAt,
+              ),
+      ),
+    );
+    _publish(recordSamples: false);
+  }
+
   int step = 0;
   int _nextBatch = 3;
   int _nextEvent = 1;
@@ -700,6 +857,7 @@ class SimulationEngine {
     if (id == null) {
       _actuators.clear();
       _pendingActions.clear();
+      _manual.clear();
       _reactorControl.reset();
       return;
     }
@@ -710,6 +868,25 @@ class SimulationEngine {
       processing: processing,
     );
     for (final entry in demands.entries) {
+      var effective = entry.value;
+      ActuatorPosition? manualPosition;
+      if (operatingMode == OperatingMode.manual) {
+        manualPosition = _manual[entry.key] ?? ActuatorPosition.off;
+        final probe = ControlCommand.actuator(
+          'guard',
+          now,
+          entry.key,
+          manualPosition,
+        );
+        if (!processing || controlBlock(probe, readings: samples) != null) {
+          manualPosition = ActuatorPosition.off;
+          _manual.remove(entry.key);
+        }
+        effective = entry.key == ActuatorKind.ventilationFan
+            ? entry.value.where((d) => d.reading != null).toList()
+            : [];
+        if (effective.isNotEmpty) manualPosition = ActuatorPosition.on;
+      }
       final failedRequiredInput = entry.key == ActuatorKind.heater
           ? samples.any(
               (sample) =>
@@ -723,10 +900,14 @@ class SimulationEngine {
                 );
       _actuate(
         entry.key,
-        List.unmodifiable(entry.value),
+        List.unmodifiable(effective),
         id,
         processing,
-        bypassMinimumOn: failedRequiredInput,
+        bypassMinimumOn:
+            failedRequiredInput ||
+            (operatingMode == OperatingMode.manual &&
+                manualPosition == ActuatorPosition.off),
+        overridePosition: manualPosition,
       );
     }
   }
@@ -737,16 +918,22 @@ class SimulationEngine {
     String batchId,
     bool processing, {
     required bool bypassMinimumOn,
+    ActuatorPosition? overridePosition,
   }) {
-    final desired = demands.isEmpty
-        ? ActuatorPosition.off
-        : ActuatorPosition.on;
+    final desired =
+        overridePosition ??
+        (demands.isEmpty ? ActuatorPosition.off : ActuatorPosition.on);
     final previous = _actuators[kind];
     var confirmed = previous?.confirmed;
     var confirmedAt = previous?.confirmedAt;
     final pending = _pendingActions.remove(kind);
     if (pending != null) {
-      final executed = pending.commanded == desired;
+      final executed =
+          pending.commanded == desired &&
+          !(operatingMode == OperatingMode.manual &&
+              failManualConfirmation &&
+              pending.demands.isEmpty &&
+              desired == ActuatorPosition.on);
       if (executed) {
         confirmed = desired;
         confirmedAt = now;
@@ -755,7 +942,9 @@ class SimulationEngine {
       _events.add(
         ProcessEvent(
           id: 'event-${_nextEvent++}',
-          kind: ProcessEventKind.automaticAction,
+          kind: operatingMode == OperatingMode.manual && pending.demands.isEmpty
+              ? ProcessEventKind.command
+              : ProcessEventKind.automaticAction,
           subsystem: Subsystem.reactor,
           batchId: batchId,
           startedAt: pending.commandedAt!,
@@ -771,7 +960,10 @@ class SimulationEngine {
             demands: pending.demands,
           ),
           result: executed ? CommandStatus.executed : CommandStatus.rejected,
-          reasonCode: !executed
+          reasonCode:
+              operatingMode == OperatingMode.manual && pending.demands.isEmpty
+              ? (executed ? 'manual_executed' : 'control_unconfirmed')
+              : !executed
               ? 'control_request_superseded'
               : pending.demands.isNotEmpty
               ? 'control_demand'
@@ -850,15 +1042,27 @@ class SimulationEngine {
           status == TelemetryStatus.stale ? 'stale_telemetry' : 'disconnected',
         );
       }
+      final reportedEvents = [
+        ...previous.events,
+        ..._events.where(
+          (e) =>
+              e.kind == ProcessEventKind.command &&
+              !previous.events.any((old) => old.id == e.id),
+        ),
+      ];
+      if (reportedEvents.length > eventLimit) {
+        reportedEvents.removeRange(0, reportedEvents.length - eventLimit);
+      }
       snapshot = MachineSnapshot(
         deviceId: simulatedDeviceId,
+        operatingMode: previous.operatingMode,
         source: DataSource.simulated,
         observedAt: previous.observedAt,
         subsystems: previous.subsystems,
         batches: previous.batches,
         samples: previous.samples,
         actuators: previous.actuators,
-        events: previous.events,
+        events: reportedEvents,
         alerts: _alerts,
         telemetry: status,
         recentSamples: previous.recentSamples,
@@ -872,7 +1076,9 @@ class SimulationEngine {
       );
       return;
     }
-    final reactorSamples = _reactorSamples();
+    final reactorSamples = recordSamples
+        ? _reactorSamples()
+        : snapshot.samples.where((s) => s.sensorId != 'buffer-weight').toList();
     final samples = [
       ...reactorSamples,
       _sample(
@@ -901,6 +1107,7 @@ class SimulationEngine {
     _boundHistory();
     snapshot = MachineSnapshot(
       deviceId: simulatedDeviceId,
+      operatingMode: operatingMode,
       source: DataSource.simulated,
       observedAt: now,
       subsystems: _states,
