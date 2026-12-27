@@ -45,3 +45,7 @@ Provide a compact bilingual local inbox with severity and lifecycle filters, unr
 ## Phase 11 · Control & Maintenance
 
 Add simulation-only automatic/manual control through the existing device-scoped command repository. The compact view opens from Reactor or Profile, confirms user intent before submission, and renders reported mode, requested positions and independent confirmations. Manual control is limited to the mixer, shared fan, sprayer and heating pads. Maintenance shows active faults and reported actuator/sensor availability. History and the local inbox retain command outcomes. Preserve English/Arabic RTL and narrow layouts. Stop for review before Phase 12.
+
+## Phase 12 · Final frontend review and simplification
+
+Simplify Home, Process, Reactor, History, notifications, Control/Maintenance and Profile while preserving simulation, archive/checkpoints, device isolation and safety guards. Enlarge the expanded twin with narrow-screen exploration. Keep English/Arabic and large-text layouts in scope. Validate dependency resolution, generated localizations, formatting, analysis, all tests, responsive widget review, web release build and git diff --check. Stop for review after Phase 12; do not begin hardware integration. Hardware prerequisites are documented in HARDWARE_ARCHITECTURE.md.

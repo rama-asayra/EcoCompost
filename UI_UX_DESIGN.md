@@ -52,3 +52,17 @@ Reactor and Profile open one compact, device-scoped simulation control view. Sho
 
 
 The manual mode indicator reports the adapter mode, not reactor availability. When its batch finishes processing, show that reason, disable manual actuator buttons, and retain the return to Automatic action. Each outcome names its command and localized blocking condition. Opening a new confirmation dismisses previous feedback so a prior rejection cannot appear to describe the new command.
+
+## Phase 12 · Simplified presentation (supersedes earlier screen inventories)
+
+Home no longer duplicates Reactor sensor cards, activity lists or automatic-action logs. The shared header shows source/freshness; healthy live reports omit repetitive timestamps and the technical device ID. The selected device name and switcher remain. Process removes the routine event feed and per-card timestamps; inspected stage details retain evidence. Reactor removes the repetitive action feed, individual sensor timestamps and informational stability checklist; maturity shows the authoritative outcome and criteria still unmet, unmeasured or not applicable. One sensor-selectable chart retains gaps and source quality. Normal Reactor monitoring omits uninstalled optional oxygen, including its informational maturity row; installed but unavailable oxygen remains visible. Internal capability, policy and readiness evidence are unchanged. The actuator heading reads “Actuator status”.
+
+History separates outlined search and status fields with spacing. Its compact summary shows completed batches, total recorded processing duration and total measured mass reduction, with evidence counts and a short missing-evidence note. History removes raw readings, individual historical criteria, event/alert identifiers and routine/automatic/command logs from its normal view. Archived technical evidence remains intact. Important processing/readiness milestones, discharge and faults remain visible alongside weights, duration and maturity outcome.
+
+The expanded twin initially fits the complete diagram within the viewport (up to 1280 logical pixels), with pinch zoom up to 4x and pan after zooming. Component detail rows use more vertical spacing; the accessible component list remains available in both directions.
+
+The Control page uses one short app-bar title and no duplicated card heading. Control uses four compact switches bound to confirmed positions. Unknown positions stay explicitly unavailable; pending requests do not move the switch and disable repeat submission. Mode and actuator commands still require confirmation and show correlated pending, confirmed or rejected results. Maintenance summarizes healthy installed sensors and lists unavailable channels/active faults. Testing without a processing batch remains unavailable.
+
+Profile retains simulation scenario, run, speed, reset and recovery controls. The debug showcase is accessible only in a debug build with --dart-define=ECO_DEVELOPER_TOOLS=true. Normal builds hide that entry. Shared card padding is 12 logical pixels. Existing bilingual strings, directional layout, large-text wrapping and measured/simulated/unavailable distinctions apply throughout.
+
+Pairing uses failure-specific titles for invalid and already-paired codes, independent of telemetry errors. Device-name validation clears on a valid edit in both languages.

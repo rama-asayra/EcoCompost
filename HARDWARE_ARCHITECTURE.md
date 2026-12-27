@@ -19,3 +19,9 @@ Oxygen sensing is optional. The owner has confirmed that the sensor has yet to b
 ## Provisional and unresolved details
 
 Sensor ranges and calibration, load-cell stability, conveyor reject mechanics, actuator confirmation signals, fan and spray duty limits, fault and timeout mapping, dosing tolerance, capacities and readiness thresholds require confirmation. The simulator uses provisional scenario parameters.
+
+## Phase 12 · Integration readiness and component testing
+
+Empty-reactor component testing is intentionally unavailable: current manual ON guards require an owned, actively processing reactor batch. A safe service/test mode requires hardware-team approval before implementation. Define permitted components, an explicit service-mode signal, local operator authorization, door/guard and emergency-stop evidence, current sensor requirements, maximum run times/duty limits, mutually exclusive actions, authoritative position/contactor feedback, timeout and abort behavior, and recovery after telemetry loss. Do not assume those signals or capabilities exist. Arduino must enforce every physical interlock independently of the frontend.
+
+Before an ESP32 adapter can replace simulation, agree stable device/sensor/actuator and batch IDs, schema/version and units, calibrated quality and absent-sensor reporting, observation clocks/cadence/freshness, command correlation and rejection codes, acknowledgement versus physical confirmation, fault/resolution lifecycle, authenticated device ownership and reconnect/replay behavior. Confirm thresholds, readiness verification and safety limits. The repository boundary is ready for an adapter; the wire protocol and hardware safety design remain unresolved. No integration is implemented in Phase 12.

@@ -64,10 +64,6 @@ class ControlMaintenance extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            s.controlMaintenance,
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
           Text(s.controlNotice),
           if (controller.isHeld)
             Text(s.heldTelemetry)
@@ -146,61 +142,49 @@ class ControlMaintenance extends StatelessWidget {
                 final state = snapshot.actuators
                     .where((a) => a.kind == kind)
                     .firstOrNull;
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      labels.actuator(kind),
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                    Text(
+                return SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  key: ValueKey('control-${kind.name}'),
+                  title: Text(labels.actuator(kind)),
+                  subtitle: Text(
+                    [
                       s.labelValue(
                         s.controlConfirmed,
                         state?.confirmed == null
                             ? s.unavailable
                             : labels.position(state?.confirmed),
                       ),
-                    ),
-                    if (state?.commanded != state?.confirmed)
-                      Text(
+                      if (state?.commanded != state?.confirmed)
                         s.labelValue(
-                          s.requested,
+                          s.controlPending,
                           labels.position(state?.commanded),
                         ),
-                      ),
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        for (final position in [
-                          ActuatorPosition.on,
-                          ActuatorPosition.off,
-                        ])
-                          OutlinedButton(
-                            key: ValueKey(
-                              'control-${kind.name}-${position.name}',
+                    ].join(' · '),
+                  ),
+                  value: state?.confirmed == ActuatorPosition.on,
+                  onChanged:
+                      available &&
+                          manual &&
+                          state?.confirmed != null &&
+                          state?.commanded == state?.confirmed &&
+                          reactor.batch?.stage == BatchStage.processing
+                      ? (enabled) {
+                          final position = enabled
+                              ? ActuatorPosition.on
+                              : ActuatorPosition.off;
+                          _confirm(
+                            context,
+                            s.labelValue(
+                              labels.actuator(kind),
+                              labels.position(position),
                             ),
-                            onPressed:
-                                available &&
-                                    manual &&
-                                    reactor.batch?.stage ==
-                                        BatchStage.processing
-                                ? () => _confirm(
-                                    context,
-                                    s.labelValue(
-                                      labels.actuator(kind),
-                                      labels.position(position),
-                                    ),
-                                    () => controller.requestControl(
-                                      actuator: kind,
-                                      position: position,
-                                    ),
-                                  )
-                                : null,
-                            child: Text(labels.position(position)),
-                          ),
-                      ],
-                    ),
-                  ],
+                            () => controller.requestControl(
+                              actuator: kind,
+                              position: position,
+                            ),
+                          );
+                        }
+                      : null,
                 );
               },
             ),
@@ -210,7 +194,18 @@ class ControlMaintenance extends StatelessWidget {
             s.controlComponents,
             style: Theme.of(context).textTheme.titleMedium,
           ),
-          if (faults.isEmpty) Text(s.controlNoFaults),
+          if (faults.isEmpty &&
+              !snapshot.subsystems.values.any(
+                (stage) => stage.state == OperatingState.fault,
+              ))
+            Text(s.controlNoFaults),
+          if (reactor.batch?.stage != BatchStage.processing)
+            Text(s.controlEmptyTesting),
+          if (!reactor.recorded &&
+              reactor.channels.every(
+                (channel) => reactor.current(channel)?.value != null,
+              ))
+            Text(s.controlSensorsHealthy),
           for (final fault in faults)
             Text(s.labelValue(s.faultStatus, simulationLabel(fault.code, s))),
           for (final stage in snapshot.subsystems.values.where(
@@ -227,25 +222,26 @@ class ControlMaintenance extends StatelessWidget {
             runSpacing: 4,
             children: [
               for (final channel in reactor.channels)
-                Chip(
-                  avatar: Icon(
-                    reactor.current(channel)?.value == null
-                        ? Icons.warning_amber
-                        : Icons.check_circle_outline,
-                    size: 18,
-                  ),
-                  label: Text(
-                    s.labelValue(
-                      reactorChannelLabel(channel, s),
-                      controller.isHeld ||
-                              snapshot.telemetry != TelemetryStatus.live
-                          ? s.heldTelemetry
-                          : reactor.current(channel)?.value == null
-                          ? s.unavailable
-                          : s.sensorsAvailable,
+                if (reactor.recorded || reactor.current(channel)?.value == null)
+                  Chip(
+                    avatar: Icon(
+                      reactor.current(channel)?.value == null
+                          ? Icons.warning_amber
+                          : Icons.check_circle_outline,
+                      size: 18,
+                    ),
+                    label: Text(
+                      s.labelValue(
+                        reactorChannelLabel(channel, s),
+                        controller.isHeld ||
+                                snapshot.telemetry != TelemetryStatus.live
+                            ? s.heldTelemetry
+                            : reactor.current(channel)?.value == null
+                            ? s.unavailable
+                            : s.sensorsAvailable,
+                      ),
                     ),
                   ),
-                ),
             ],
           ),
         ],

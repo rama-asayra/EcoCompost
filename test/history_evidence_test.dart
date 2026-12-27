@@ -1,7 +1,6 @@
 import 'package:ecocompost/data/simulation/batch_archive.dart';
 import 'package:ecocompost/domain/machine_models.dart';
 import 'package:ecocompost/features/dashboard/machine_presentation.dart';
-import 'package:ecocompost/features/dashboard/simulation_labels.dart';
 import 'package:ecocompost/features/history/history_screen.dart';
 import 'package:ecocompost/l10n/eco_localizations.dart';
 import 'package:flutter/material.dart';
@@ -11,7 +10,7 @@ import 'support/memory_demo_preferences.dart';
 
 void main() {
   for (final locale in ['en', 'ar']) {
-    testWidgets('archive details expose all stored evidence ($locale)', (
+    testWidgets('archive hides logs and retains evidence ($locale)', (
       tester,
     ) async {
       final at = DateTime.utc(2026, 1, 1, 8);
@@ -177,53 +176,14 @@ void main() {
         ),
         findsOneWidget,
       );
+      expect(find.textContaining('action-with-evidence'), findsNothing);
+      expect(find.textContaining('resolved-alert'), findsNothing);
+      expect(find.text(s.reactorExternalEvidence), findsNothing);
       expect(
-        find.text(
-          '${s.requestedState}: ${labels.position(ActuatorPosition.on)} · ${labels.clock(at)}',
+        (archive.entries.single['events'] as Map).containsKey(
+          'action-with-evidence',
         ),
-        findsOneWidget,
-      );
-      expect(
-        find.text(
-          '${s.confirmedState}: ${labels.position(ActuatorPosition.on)} · ${labels.clock(confirmation)}',
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.text(commandLabel(CommandStatus.executed, s)),
-        findsOneWidget,
-      );
-      expect(find.textContaining('action-with-evidence'), findsOneWidget);
-      expect(
-        find.textContaining('${s.reactorThreshold}: ${labels.number(48, 2)}'),
-        findsNWidgets(2),
-      );
-      expect(find.textContaining('resolved-alert'), findsOneWidget);
-      expect(find.textContaining(labels.clock(end)), findsWidgets);
-      expect(find.text(s.reactorExternalEvidence), findsOneWidget);
-      expect(
-        find.textContaining(
-          locale == 'en' ? 'criteria were not recorded' : 'لم تُسجل معايير',
-        ),
-        findsNothing,
-      );
-      final readings = find.byKey(
-        const PageStorageKey<Object>(('history-readings', ('one', 'run:001'))),
-      );
-      final readingsHeader = find
-          .descendant(of: readings, matching: find.byType(ListTile))
-          .first;
-      await tester.ensureVisible(readingsHeader);
-      await tester.pumpAndSettle();
-      await tester.tap(readingsHeader);
-      await tester.pumpAndSettle();
-      expect(
-        find.textContaining('ammonia · ${labels.clock(at)} · ${s.unavailable}'),
-        findsOneWidget,
-      );
-      expect(
-        find.textContaining('reactor-weight · ${labels.clock(at)}'),
-        findsOneWidget,
+        isTrue,
       );
       expect(tester.takeException(), isNull);
     });

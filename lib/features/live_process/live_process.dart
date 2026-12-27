@@ -26,7 +26,7 @@ class LiveProcess extends StatelessWidget {
   Widget build(BuildContext context) {
     final labels = MachinePresentation(EcoLocalizations.of(context));
     final s = labels.strings;
-    final recentEvents = overview.recentEvents;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -55,18 +55,6 @@ class LiveProcess extends StatelessWidget {
             stage: overview.stage(subsystem),
             labels: labels,
             onPressed: () => onOpenStage(subsystem),
-          ),
-        const SizedBox(height: EcoSpace.md),
-        EcoSectionHeader(title: s.processRecentEvents),
-        if (recentEvents.isEmpty)
-          EcoEmptyState(title: s.processNoEvents)
-        else
-          EcoCard(
-            child: _Events(
-              events: recentEvents,
-              labels: labels,
-              source: overview.snapshot.source,
-            ),
           ),
       ],
     );
@@ -120,11 +108,6 @@ class _StageCard extends StatelessWidget {
                     s.processReportedWeight,
                     _weights(progress, labels),
                   ),
-                  style: EcoType.caption,
-                ),
-              if (stage.state case final state?)
-                Text(
-                  s.labelValue(s.updated, labels.clock(state.updatedAt)),
                   style: EcoType.caption,
                 ),
               for (final alert in stage.alerts)

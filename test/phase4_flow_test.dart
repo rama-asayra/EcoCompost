@@ -53,7 +53,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
       expect(find.text('High temperature'), findsWidgets);
-      expect(find.textContaining('demo-demo'), findsOneWidget);
+      expect(find.textContaining('demo-demo'), findsNothing);
       expect(find.text('Demo composter'), findsOneWidget);
       first.setSpeed(4);
       first.setRunning(false);

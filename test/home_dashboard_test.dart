@@ -1,6 +1,5 @@
 import 'package:ecocompost/features/notifications/notification_center.dart';
 import 'package:ecocompost/core/design_system/components.dart';
-import 'package:ecocompost/core/design_system/tokens.dart';
 import 'package:ecocompost/core/theme.dart';
 import 'package:ecocompost/data/simulation/simulation_controller.dart';
 import 'package:ecocompost/data/simulation/simulation_scenario.dart';
@@ -49,20 +48,8 @@ void main() {
       controller.reset(SimulationScenario.highAmmonia);
       await tester.pumpWidget(host(controller));
       await tester.pumpAndSettle();
-      final fan = find.widgetWithText(ListTile, 'Ventilation fan');
-      expect(fan, findsOneWidget);
-      expect(
-        find.descendant(of: fan, matching: find.text('High ammonia')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: fan, matching: find.text('Periodic aeration')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: fan, matching: find.text('Pending confirmation')),
-        findsOneWidget,
-      );
+      expect(find.widgetWithText(ListTile, 'Ventilation fan'), findsNothing);
+      expect(find.text('High ammonia'), findsWidgets);
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
@@ -76,28 +63,13 @@ void main() {
       await tester.pumpWidget(host(controller));
       await tester.pumpAndSettle();
       expect(find.text('Farm Composter'), findsOneWidget);
-      expect(find.textContaining('ECO-001'), findsOneWidget);
+      expect(find.textContaining('ECO-001'), findsNothing);
       expect(find.text('Welcome, Amal'), findsOneWidget);
       expect(find.text('Machine operating'), findsOneWidget);
       expect(find.text('#001'), findsOneWidget);
       expect(find.text('#002'), findsOneWidget);
-      final temperature = find.widgetWithText(
-        EcoSensorCard,
-        'Temperature probe 1',
-      );
-      expect(
-        tester.widget<EcoSensorCard>(temperature).status?.status,
-        EcoStatus.warning,
-      );
-      final home = find.byType(HomeDashboard);
-      expect(
-        find.descendant(
-          of: home,
-          matching: find.widgetWithText(EcoSensorCard, 'O₂'),
-        ),
-        findsNothing,
-      );
-      expect(find.textContaining('Not installed'), findsOneWidget);
+      expect(find.byType(EcoSensorCard), findsNothing);
+      expect(find.text('High temperature'), findsWidgets);
       final last = controller.snapshot.observedAt;
       controller.setRunning(false);
       await tester.pump(const Duration(seconds: 2));
@@ -153,11 +125,8 @@ void main() {
     final context = tester.element(home);
     final s = EcoLocalizations.of(context);
     expect(Directionality.of(context), TextDirection.rtl);
-    final oxygen = find.widgetWithText(EcoSensorCard, s.oxygenSymbol);
-    await tester.ensureVisible(oxygen);
-    await tester.pump();
-    expect(tester.widget<EcoSensorCard>(oxygen).value, isNull);
-    expect(find.text(s.unavailableInstalled), findsOneWidget);
+    expect(find.byType(EcoSensorCard), findsNothing);
+    expect(find.text(s.homeAttention), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });

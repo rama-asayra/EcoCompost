@@ -215,7 +215,7 @@ class TwinDetails extends StatelessWidget {
   }
 
   Widget _field(String label, String? value) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: EcoSpace.xxs),
+    padding: const EdgeInsets.symmetric(vertical: EcoSpace.xs),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

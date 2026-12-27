@@ -80,13 +80,13 @@ void main() {
         await tester.tap(find.widgetWithText(FilterChip, s.notificationAll));
         await tester.pumpAndSettle();
         await tester.scrollUntilVisible(
-          find.text(s.notificationOpen),
+          find.byTooltip(s.notificationOpen),
           250,
           scrollable: find.byType(Scrollable).first,
         );
-        await tester.ensureVisible(find.text(s.notificationOpen));
+        await tester.ensureVisible(find.byTooltip(s.notificationOpen));
         await tester.pumpAndSettle();
-        await tester.tap(find.text(s.notificationOpen));
+        await tester.tap(find.byTooltip(s.notificationOpen));
         await tester.pumpAndSettle();
         expect(opened?.batch, 'b');
         expect(opened?.stage, Subsystem.reactor);
@@ -101,11 +101,18 @@ void main() {
     tester,
   ) async {
     final controller = SimulationController(active: false);
-    controller.reset(SimulationScenario.unverifiedMaturity);
+    controller.reset(SimulationScenario.highTemperature);
     await tester.pumpWidget(
       app(Dashboard(ar: false, toggle: () {}, controller: controller)),
     );
     await tester.pumpAndSettle();
+    controller.setActive(true);
+    controller.setRunning(true);
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    controller.setRunning(false);
+    await tester.pump();
     expect(controller.notifications.entries, isNotEmpty);
     final badge = tester.widget<Badge>(find.byType(Badge).first);
     expect(badge.isLabelVisible, true);
@@ -141,6 +148,15 @@ void main() {
       await tester.pumpWidget(
         app(Dashboard(ar: false, toggle: () {}, controller: controller)),
       );
+      await tester.pumpAndSettle();
+      controller.reset(SimulationScenario.highTemperature);
+      await tester.pumpAndSettle();
+      controller.setActive(true);
+      controller.setRunning(true);
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      controller.setRunning(false);
       await tester.pumpAndSettle();
       final old = controller.notifications.entries.firstWhere(
         (n) => n.batch == '001',

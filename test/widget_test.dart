@@ -1,4 +1,3 @@
-import 'package:ecocompost/data/simulation/simulation_engine.dart';
 import 'package:ecocompost/data/simulation/simulation_scenario.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,7 +20,8 @@ void main() {
         .items!
         .map((item) => item.value);
 
-    expect(find.text('Not installed'), findsOneWidget);
+    expect(find.text('Not installed'), findsNothing);
+    expect(find.text('O₂'), findsNothing);
     expect(chartOptions(), isNot(contains('oxygen')));
 
     await tester.tap(find.widgetWithText(NavigationDestination, 'Profile'));
@@ -45,12 +45,10 @@ void main() {
   testWidgets('Home, Process and an open detail follow the same simulation', (
     tester,
   ) async {
-    final expected = SimulationEngine()..advance();
     await tester.pumpWidget(const DashboardTestApp());
     await tester.pump(const Duration(seconds: 1));
 
-    final temperature = expected.snapshot.samples.first.value!;
-    expect(find.text('${temperature.toStringAsFixed(1)} °C'), findsOneWidget);
+    expect(find.text('Reactor conditions'), findsNothing);
     expect(find.text('#001'), findsOneWidget);
     expect(find.text('#002'), findsOneWidget);
 

@@ -142,7 +142,20 @@ void main() {
       );
       final buttons = find.byType(OutlinedButton);
       expect(buttons, findsNWidgets(TwinComponent.values.length));
-      await tester.scrollUntilVisible(buttons.last, 320);
+      expect(viewport.width, lessThanOrEqualTo(320));
+      final canvas = tester.getRect(diagram);
+      expect(canvas.left, greaterThanOrEqualTo(0));
+      expect(canvas.right, lessThanOrEqualTo(320));
+      final viewer = tester.widget<InteractiveViewer>(
+        find.byType(InteractiveViewer),
+      );
+      expect(viewer.minScale, 1);
+      expect(viewer.maxScale, 4);
+      await tester.scrollUntilVisible(
+        buttons.last,
+        320,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.pump();
       await tester.tap(buttons.last);
       await tester.pumpAndSettle();

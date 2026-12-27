@@ -54,14 +54,7 @@ class ReactorMonitoring extends StatelessWidget {
               ),
               if (stage?.reasonCode case final code?)
                 Text(simulationLabel(code, s)),
-              if (overview.batchId != null)
-                Text(s.reactorDeclaredPhase, style: EcoType.caption),
               if (overview.recorded) Text(s.homeMomentRecorded),
-              if (stage != null)
-                Text(
-                  s.labelValue(s.updated, labels.clock(stage.updatedAt)),
-                  style: EcoType.caption,
-                ),
               if (overview.processingDuration case final duration?)
                 Text(
                   s.labelValue(s.reactorElapsed, _duration(duration, labels)),
@@ -96,15 +89,6 @@ class ReactorMonitoring extends StatelessWidget {
           children: [
             for (final channel in overview.channels) _sensor(channel, labels),
             _difference(labels),
-            if (!overview.snapshot.capabilities.oxygenInstalled)
-              EcoSensorCard(
-                title: s.oxygenSymbol,
-                icon: Icons.air,
-                status: EcoStatusChip(
-                  status: EcoStatus.notInstalled,
-                  label: s.notInstalled,
-                ),
-              ),
           ],
         ),
         const SizedBox(height: EcoSpace.md),
@@ -113,53 +97,13 @@ class ReactorMonitoring extends StatelessWidget {
           overview: overview,
         ),
         const SizedBox(height: EcoSpace.md),
-        EcoSectionHeader(title: s.compostingControls),
+        EcoSectionHeader(title: s.actuatorStatus),
         EcoGrid(
           maxColumns: 2,
           children: [
             for (final kind in ActuatorKind.values) _actuator(kind, labels),
           ],
         ),
-        if (overview.actions.isNotEmpty) ...[
-          const SizedBox(height: EcoSpace.sm),
-          EcoSectionHeader(title: s.reactorRecentActions),
-          EcoCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final event in overview.actions)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: EcoSpace.xs),
-                    child: _EvidenceText(
-                      title: [
-                        if (event.actuator case final report?)
-                          labels.actuator(report.kind)
-                        else
-                          s.processAutomatic,
-                        if (event.result case final result?)
-                          commandLabel(result, s),
-                      ].join(' · '),
-                      details: [
-                        labels.clock(event.endedAt ?? event.startedAt),
-                        if (event.trigger case final trigger?
-                            when trigger.batchId == overview.batchId &&
-                                trigger.value != null &&
-                                (overview.snapshot.source !=
-                                        DataSource.hardware ||
-                                    trigger.quality == SampleQuality.measured))
-                          s.formattedReading(
-                            labels.number(trigger.value!, 1),
-                            reactorUnit(trigger.unit, s),
-                          ),
-                        if (event.reasonCode case final code?)
-                          simulationLabel(code, s),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
         const SizedBox(height: EcoSpace.md),
         _Maturity(overview: overview, labels: labels),
       ],
@@ -176,7 +120,7 @@ class ReactorMonitoring extends StatelessWidget {
         candidate.isFinite;
     final value = raw ? candidate : overview.engineeringValue(sample, channel);
     final condition = overview.condition(channel);
-    final reference = overview.reference(channel);
+
     final (status, text) = value == null
         ? (
             sample?.quality == SampleQuality.unavailable
@@ -218,23 +162,6 @@ class ReactorMonitoring extends StatelessWidget {
             : status,
         label: text,
       ),
-      detail: [
-        if (sample != null)
-          s.labelValue(
-            labels.clock(sample.observedAt),
-            switch (sample.quality) {
-              SampleQuality.simulated => s.simulatedReading,
-              SampleQuality.measured => s.measuredReading,
-              SampleQuality.unavailable => s.unavailable,
-            },
-          ),
-        if (reference != null && !raw)
-          reactorReferenceLabel(
-            reference,
-            s,
-            (value) => labels.number(value, 1),
-          ),
-      ].join('\n'),
     );
   }
 
@@ -288,7 +215,7 @@ class ReactorMonitoring extends StatelessWidget {
       final value = position == null
           ? s.unavailable
           : labels.position(position);
-      return time == null ? value : s.labelValue(value, labels.clock(time));
+      return value;
     }
 
     return EcoActuatorCard(
@@ -399,40 +326,10 @@ class _Maturity extends StatelessWidget {
             ),
           const Divider(),
           for (final entry in evidenceLabels.entries)
-            _criterion(entry.value, overview.evidence(entry.key), s),
-          for (final channel in [
-            ReactorChannel.firstTemperature,
-            ReactorChannel.secondTemperature,
-          ])
-            _criterion(
-              s.labelValue(s.reactorStable, reactorChannelLabel(channel, s)),
-              overview.stability(channel),
-              s,
-            ),
-          _criterion(s.reactorAmbient, ReactorEvidence.insufficient, s),
-          _criterion(
-            s.reactorWeightStability,
-            overview.stability(ReactorChannel.weight),
-            s,
-          ),
-          _criterion(
-            s.reactorAmmoniaStability,
-            overview.stability(ReactorChannel.ammonia),
-            s,
-          ),
-          _criterion(
-            overview.snapshot.reactorReferences?.stabilityWindow == null
-                ? s.reactorStabilityDuration
-                : s.labelValue(
-                    s.reactorStabilityDuration,
-                    _duration(
-                      overview.snapshot.reactorReferences!.stabilityWindow!,
-                      labels,
-                    ),
-                  ),
-            overview.durationEvidence,
-            s,
-          ),
+            if ((entry.key != ReadinessCriterion.oxygen ||
+                    overview.snapshot.capabilities.oxygenInstalled) &&
+                overview.evidence(entry.key) != ReactorEvidence.satisfied)
+              _criterion(entry.value, overview.evidence(entry.key), s),
         ],
       ),
     );

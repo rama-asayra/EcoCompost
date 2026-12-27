@@ -498,5 +498,14 @@
       }
     }
   },
-  "controlUnsupported": "أمر تحكم غير مدعوم"
+  "controlUnsupported": "أمر تحكم غير مدعوم",
+  "twinPanHint": "كبّر بإصبعين ثم اسحب لاستكشاف الجهاز.",
+  "controlEmptyTesting": "اختبار المكونات دون دفعة قيد المعالجة غير متاح. يلزم اعتماد فريق الأجهزة.",
+  "controlSensorsHealthy": "الحساسات المركبة متاحة",
+  "invalidDeviceCodeTitle": "رمز الجهاز غير صالح",
+  "deviceAlreadyPairedTitle": "الجهاز مقترن بالفعل",
+  "actuatorStatus": "حالة المشغّلات",
+  "controlTitle": "التحكم",
+  "historySummary": "ملخص الدفعات",
+  "historyEvidenceNote": "تُستبعد البيانات غير المتاحة."
 }

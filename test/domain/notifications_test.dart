@@ -44,6 +44,32 @@ void main() {
           ),
         ],
       );
+  test('routine transitions stay in history without inbox noise', () async {
+    final engine = SimulationEngine();
+    final store = NotificationStore(
+      owner: 'u',
+      device: engine.snapshot.deviceId,
+    );
+    await store.load();
+    store.record('run', engine.snapshot);
+    expect(engine.snapshot.events, isNotEmpty);
+    expect(store.entries, isEmpty);
+    for (var step = 0; step < 40; step++) {
+      engine.advance();
+      store.record('run', engine.snapshot);
+    }
+    expect(store.entries.any((n) => n.code == 'processing_complete'), isTrue);
+    expect(
+      store.entries.any(
+        (n) =>
+            n.code == 'processing' ||
+            n.code == 'collecting' ||
+            n.code == 'idle',
+      ),
+      isFalse,
+    );
+    store.dispose();
+  });
   test(
     'recorded generation, lifecycle and replay preserve read and acknowledgement',
     () async {

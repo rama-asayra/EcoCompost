@@ -335,7 +335,7 @@ class _DashboardState extends State<Dashboard> {
           label: strings.resetSimulation,
           onPressed: () => demo.reset(),
         ),
-        if (kDebugMode)
+        if (kDebugMode && const bool.fromEnvironment('ECO_DEVELOPER_TOOLS'))
           EcoSecondaryButton(
             label: strings.showcaseTitle,
             onPressed: () => Navigator.of(context).push(
@@ -400,17 +400,11 @@ class _DashboardState extends State<Dashboard> {
   );
   void _showControls() {
     final controller = demo;
-    final deviceName = widget.deviceName ?? snapshot.deviceId;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (context) => Scaffold(
           appBar: AppBar(
-            title: Text(
-              EcoLocalizations.of(context).labelValue(
-                EcoLocalizations.of(context).controlMaintenance,
-                deviceName,
-              ),
-            ),
+            title: Text(EcoLocalizations.of(context).controlTitle),
           ),
           body: ListenableBuilder(
             listenable: controller,
