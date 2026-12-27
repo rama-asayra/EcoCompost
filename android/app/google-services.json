@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "597201094855",
+    "firebase_url": "https://ecocompost-2d52e-default-rtdb.europe-west1.firebasedatabase.app",
+    "project_id": "ecocompost-2d52e",
+    "storage_bucket": "ecocompost-2d52e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:597201094855:android:d30f4e245a5fa236c696e2",
+        "android_client_info": {
+          "package_name": "com.example.ecocompost"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA62o5K4M1FpTw0R7Lnz_-u4yQfjYAo5nA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

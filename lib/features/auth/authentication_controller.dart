@@ -13,6 +13,7 @@ class AuthenticationController extends ChangeNotifier {
   AuthState _state = const RestoringSession();
   AuthState get state => _state;
   Timer? _expiration;
+  StreamSubscription<AuthSession?>? _sessionSubscription;
   bool _disposed = false;
   bool _signingOut = false;
 
@@ -23,6 +24,26 @@ class AuthenticationController extends ChangeNotifier {
   }
 
   Future<void> restore() async {
+    final source = repository;
+    if (source is ManagedAuthRepository) {
+      await _sessionSubscription?.cancel();
+      if (_disposed) return;
+      _sessionSubscription = source.watchSession().listen(
+        (session) {
+          if (_disposed || _signingOut || _state is Authenticating) return;
+          if (session == null) {
+            _set(const SignedOut());
+          } else {
+            _accept(session);
+          }
+        },
+        onError: (Object error) {
+          if (!_signingOut && _state is! Authenticating) {
+            _set(const AuthenticationFailed(AuthFailure.storageUnavailable));
+          }
+        },
+      );
+    }
     try {
       final session = await repository.restore();
       if (session == null) {
@@ -60,6 +81,10 @@ class AuthenticationController extends ChangeNotifier {
   void _accept(AuthSession session) {
     if (_disposed) return;
     _expiration?.cancel();
+    if (repository is ManagedAuthRepository) {
+      _set(SignedIn(session));
+      return;
+    }
     final remaining = session.expiresAt.difference(_now());
     if (remaining <= Duration.zero) {
       _set(const SignedOut(expired: true));
@@ -70,6 +95,7 @@ class AuthenticationController extends ChangeNotifier {
   }
 
   void checkExpiration() {
+    if (repository is ManagedAuthRepository) return;
     if (_state case SignedIn(
       :final session,
     ) when !session.expiresAt.isAfter(_now())) {
@@ -99,6 +125,7 @@ class AuthenticationController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    unawaited(_sessionSubscription?.cancel());
     _expiration?.cancel();
     super.dispose();
   }

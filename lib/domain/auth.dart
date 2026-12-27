@@ -52,3 +52,7 @@ abstract interface class AuthRepository {
   Future<void> requestPasswordReset(String email);
   Future<void> logout();
 }
+
+abstract interface class ManagedAuthRepository implements AuthRepository {
+  Stream<AuthSession?> watchSession();
+}

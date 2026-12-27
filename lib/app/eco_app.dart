@@ -309,8 +309,16 @@ class _EcoAppState extends State<EcoApp> with WidgetsBindingObserver {
       return AuthScreen(
         controller: _auth,
         languageAction: languageAction,
-        demoEmail: MockAuthRepository.demoEmail,
-        demoPassword: MockAuthRepository.demoPassword,
+        demoEmail:
+            widget.authRepository == null ||
+                widget.authRepository is MockAuthRepository
+            ? MockAuthRepository.demoEmail
+            : '',
+        demoPassword:
+            widget.authRepository == null ||
+                widget.authRepository is MockAuthRepository
+            ? MockAuthRepository.demoPassword
+            : '',
       );
     }
     if (_loadingDevices) return const SplashScreen();

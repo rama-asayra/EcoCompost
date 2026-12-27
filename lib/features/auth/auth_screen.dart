@@ -102,7 +102,10 @@ class _AuthScreenState extends State<AuthScreen> {
       _AuthPage.login => s.signIn,
       _AuthPage.signup => s.signUp,
       _AuthPage.reset => s.forgotPassword,
-      _AuthPage.resetPreview => s.resetPreviewTitle,
+      _AuthPage.resetPreview =>
+        widget.demoEmail.isNotEmpty
+            ? s.resetPreviewTitle
+            : s.firebaseResetTitle,
     };
     final state = widget.controller.state;
     final failure =
@@ -142,9 +145,19 @@ class _AuthScreenState extends State<AuthScreen> {
             if (error != null)
               EcoErrorState(title: s.errorTitle, message: error),
             if (login) Text(s.tagline, style: EcoType.body),
-            if (signup) Text(s.demoEmailHint),
-            if (reset) Text(s.resetDetail),
-            if (preview) Text(s.resetPreviewDetail),
+            if (signup && widget.demoEmail.isNotEmpty) Text(s.demoEmailHint),
+            if (reset)
+              Text(
+                widget.demoEmail.isNotEmpty
+                    ? s.resetDetail
+                    : s.firebaseResetDetail,
+              ),
+            if (preview)
+              Text(
+                widget.demoEmail.isNotEmpty
+                    ? s.resetPreviewDetail
+                    : s.firebaseResetConfirmation,
+              ),
             if (signup)
               TextFormField(
                 key: const ValueKey('signup-name'),
@@ -247,25 +260,26 @@ class _AuthScreenState extends State<AuthScreen> {
                 label: s.signUp,
                 onPressed: _busy ? null : () => _show(_AuthPage.signup),
               ),
-              EcoCard(
-                child: EcoFlowCard(
-                  children: [
-                    EcoSectionHeader(
-                      title: s.demoAuthentication,
-                      subtitle: s.demoAuthDetail,
-                    ),
-                    EcoSecondaryButton(
-                      label: s.useDemoAccount,
-                      onPressed: _busy
-                          ? null
-                          : () {
-                              _email.text = widget.demoEmail;
-                              _password.text = widget.demoPassword;
-                            },
-                    ),
-                  ],
+              if (widget.demoEmail.isNotEmpty)
+                EcoCard(
+                  child: EcoFlowCard(
+                    children: [
+                      EcoSectionHeader(
+                        title: s.demoAuthentication,
+                        subtitle: s.demoAuthDetail,
+                      ),
+                      EcoSecondaryButton(
+                        label: s.useDemoAccount,
+                        onPressed: _busy
+                            ? null
+                            : () {
+                                _email.text = widget.demoEmail;
+                                _password.text = widget.demoPassword;
+                              },
+                      ),
+                    ],
+                  ),
                 ),
-              ),
             ] else
               EcoPrimaryButton(
                 label: s.signIn,

@@ -579,5 +579,8 @@
   "actuatorStatus": "Actuator status",
   "controlTitle": "Control",
   "historySummary": "Batch summary",
-  "historyEvidenceNote": "Missing evidence is excluded."
+  "historyEvidenceNote": "Missing evidence is excluded.",
+  "firebaseResetTitle": "Password reset requested",
+  "firebaseResetDetail": "Enter your email address to request a password reset link.",
+  "firebaseResetConfirmation": "If an account exists for this email, check your inbox and spam folder for a password reset link."
 }

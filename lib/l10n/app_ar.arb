@@ -507,5 +507,8 @@
   "actuatorStatus": "حالة المشغّلات",
   "controlTitle": "التحكم",
   "historySummary": "ملخص الدفعات",
-  "historyEvidenceNote": "تُستبعد البيانات غير المتاحة."
+  "historyEvidenceNote": "تُستبعد البيانات غير المتاحة.",
+  "firebaseResetTitle": "تم طلب إعادة تعيين كلمة المرور",
+  "firebaseResetDetail": "أدخل بريدك الإلكتروني لطلب رابط إعادة تعيين كلمة المرور.",
+  "firebaseResetConfirmation": "إذا كان هناك حساب مرتبط بهذا البريد، تحقق من صندوق الوارد والبريد غير المرغوب فيه."
 }
