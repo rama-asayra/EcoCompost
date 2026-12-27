@@ -68,3 +68,9 @@ Command events retain correlation ID, requested mode or actuator intent, indepen
 
 
 Control rejection codes identify the actual blocking condition: reactor ownership/processing, transfer/output, faulted subsystem, the missing sensor channel, a temperature/moisture bound, a competing heater/sprayer action, required fan demand, or batch reassignment. Older generic codes remain readable for archived evidence. Control feedback is correlated to the selected command ID and includes its mode or actuator/position; dismissing feedback never deletes the recorded evidence.
+
+## Phase 12 · User-facing evidence selection
+
+Routine subsystem transitions remain in snapshots and archived event history, but do not generate new inbox entries. Transition notifications are limited to processing completion and readiness verification. Faults, discharge, terminal manual-command outcomes and confirmed sensor-triggered ON actions remain eligible; periodic actions, sensor-triggered stops and intermediate command acknowledgements remain internal evidence. Existing notification persistence, identity, read/acknowledgement state and resolution semantics are unchanged; previously saved notices are retained. Presentation removes raw technical identifiers and evidence panels without deleting source evidence.
+
+Phase 12 review: History chart projections filter both recent and current samples by the record’s batch ID. The archive remains partitioned by account/device/run/batch; processing-start, completion and discharge events retain their original association and times. Post-completion readings remain part of the same reactor occupancy until discharge, rather than being relabeled as another batch. No sample or event is deleted from storage.

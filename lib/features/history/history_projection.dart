@@ -138,7 +138,10 @@ class HistoryProjection {
     readiness: snapshot.subsystems[Subsystem.reactor]?.batchId == b.id
         ? snapshot.readiness
         : const {},
-    recentSamples: snapshot.recentSamples,
+    recentSamples: snapshot.recentSamples.where(
+      (sample) => sample.batchId == b.id,
+    ),
+    samples: snapshot.samples.where((sample) => sample.batchId == b.id),
     capabilities: snapshot.capabilities,
     reactorReferences: snapshot.reactorReferences,
   );

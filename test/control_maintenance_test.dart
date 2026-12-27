@@ -82,20 +82,22 @@ void main() {
       }
       expect(controller.commandResult?.status, CommandStatus.executed);
       expect(controller.snapshot.operatingMode, OperatingMode.manual);
-      final on = find.byKey(const ValueKey('control-mixer-on'));
+      final on = find.byKey(const ValueKey('control-mixer'));
       await tester.ensureVisible(on);
       await tester.tap(on);
       await tester.pumpAndSettle();
       await tester.tap(find.text(s.confirmAction));
       await tester.pump();
       expect(controller.commandResult?.status, CommandStatus.requested);
+      expect(tester.widget<SwitchListTile>(on).value, isFalse);
+      expect(tester.widget<SwitchListTile>(on).onChanged, isNull);
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(seconds: 1));
       }
       expect(controller.commandResult?.status, CommandStatus.executed);
       controller.setRunning(false);
       await tester.pump();
-      expect(tester.widget<OutlinedButton>(on).onPressed, isNull);
+      expect(tester.widget<SwitchListTile>(on).onChanged, isNull);
       expect(tester.takeException(), isNull);
       controller.setRunning(false);
       await tester.pumpWidget(const SizedBox());
@@ -124,7 +126,7 @@ void main() {
           for (final position in [ActuatorPosition.on, ActuatorPosition.off]) {
             await confirmButton(
               tester,
-              find.byKey(ValueKey('control-${kind.name}-${position.name}')),
+              find.byKey(ValueKey('control-${kind.name}')),
               s,
             );
             expect(controller.controlCommand?.actuator, kind);
@@ -173,7 +175,7 @@ void main() {
         await ticks(tester, 5);
         await confirmButton(
           tester,
-          find.byKey(const ValueKey('control-heater-on')),
+          find.byKey(const ValueKey('control-heater')),
           s,
         );
         await tester.pumpAndSettle();
@@ -190,7 +192,7 @@ void main() {
               .confirmed,
           ActuatorPosition.off,
         );
-        final mixer = find.byKey(const ValueKey('control-mixer-on'));
+        final mixer = find.byKey(const ValueKey('control-mixer'));
         await tester.ensureVisible(mixer);
         await tester.pumpAndSettle();
         await tester.tap(mixer);
@@ -232,16 +234,14 @@ void main() {
         expect(controller.snapshot.operatingMode, OperatingMode.manual);
         expect(find.text(s.controlProcessingEnded), findsOneWidget);
         for (final kind in ActuatorKind.values) {
-          for (final position in ['on', 'off']) {
-            expect(
-              tester
-                  .widget<OutlinedButton>(
-                    find.byKey(ValueKey('control-${kind.name}-$position')),
-                  )
-                  .onPressed,
-              isNull,
-            );
-          }
+          expect(
+            tester
+                .widget<SwitchListTile>(
+                  find.byKey(ValueKey('control-${kind.name}')),
+                )
+                .onChanged,
+            isNull,
+          );
         }
         await confirmButton(
           tester,

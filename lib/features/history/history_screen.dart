@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../domain/machine_models.dart';
+import '../../core/design_system/components.dart';
+import '../../core/design_system/tokens.dart';
 import '../../data/simulation/batch_archive.dart';
 import '../../data/simulation/simulation_engine.dart';
 import '../../l10n/eco_localizations.dart';
@@ -137,23 +139,23 @@ class _HistoryScreenState extends State<HistoryScreen> {
               ? s.simulatedReading
               : s.measuredReading,
         ),
-        Text(
-          tr(
-            'Only retained recorded history is shown. Older samples and events may be unavailable.',
-            'يظهر السجل المسجل المحتفظ به فقط. قد لا تتوفر العينات والأحداث الأقدم.',
-          ),
-        ),
         TextField(
           key: const ValueKey('history-search'),
           decoration: InputDecoration(
             labelText: tr('Search batch ID', 'البحث بمعرّف الدفعة'),
+            border: const OutlineInputBorder(),
           ),
           onChanged: (v) => setState(() => query = v),
         ),
+        const SizedBox(height: EcoSpace.sm),
         DropdownButtonFormField<BatchStage?>(
+          key: const ValueKey('history-filter'),
           isExpanded: true,
           initialValue: stage,
-          decoration: InputDecoration(labelText: tr('Status', 'الحالة')),
+          decoration: InputDecoration(
+            labelText: tr('Status', 'الحالة'),
+            border: const OutlineInputBorder(),
+          ),
           items: [
             DropdownMenuItem(
               value: null,
@@ -165,31 +167,25 @@ class _HistoryScreenState extends State<HistoryScreen> {
           onChanged: (v) => setState(() => stage = v),
         ),
         const SizedBox(height: 16),
-        Text(
-          tr('Completed batch analytics', 'تحليلات الدفعات المكتملة'),
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        Text(
-          '${tr('Completed batches', 'الدفعات المكتملة')}: ${labels.number((completed.length + archivedBatches.where((item) => item.$2.stage == BatchStage.processed || item.$2.stage == BatchStage.discharged).length).toDouble(), 0)}',
-        ),
-        Text(
-          '${tr('Total processing duration', 'إجمالي مدة المعالجة')}: ${duration(totalDuration)} (${labels.number(durations.length.toDouble(), 0)})',
-        ),
-        Text(
-          '${tr('Average processing duration', 'متوسط مدة المعالجة')}: ${duration(durations.isEmpty ? null : Duration(microseconds: totalDuration!.inMicroseconds ~/ durations.length))}',
-        ),
-        Text(
-          '${tr('Total mass reduction', 'إجمالي انخفاض الكتلة')}: ${labels.grams(reductions.isEmpty ? null : reductions.reduce((a, b) => a + b))} (${labels.number(reductions.length.toDouble(), 0)})',
-        ),
-        Text(
-          '${tr('Average mass reduction', 'متوسط انخفاض الكتلة')}: ${labels.grams(reductions.isEmpty ? null : reductions.reduce((a, b) => a + b) / reductions.length)}',
-        ),
-        Text(
-          tr(
-            'Counts in parentheses show batches with recorded evidence. Missing evidence is excluded from totals and averages.',
-            'توضح الأعداد بين قوسين الدفعات ذات الأدلة المسجلة. تُستبعد الأدلة المفقودة من الإجماليات والمتوسطات.',
+        EcoCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(s.historySummary, style: EcoType.card),
+              Text(
+                '${tr('Completed batches', 'الدفعات المكتملة')}: ${labels.number((completed.length + archivedBatches.where((item) => item.$2.stage == BatchStage.processed || item.$2.stage == BatchStage.discharged).length).toDouble(), 0)}',
+              ),
+              Text(
+                '${tr('Total processing duration', 'إجمالي مدة المعالجة')}: ${duration(totalDuration)} (${labels.number(durations.length.toDouble(), 0)})',
+              ),
+              Text(
+                '${tr('Total mass reduction', 'إجمالي انخفاض الكتلة')}: ${labels.grams(reductions.isEmpty ? null : reductions.reduce((a, b) => a + b))} (${labels.number(reductions.length.toDouble(), 0)})',
+              ),
+              Text(s.historyEvidenceNote, style: EcoType.caption),
+            ],
           ),
         ),
+        const SizedBox(height: EcoSpace.sm),
         if (visibleRecords.isEmpty && visibleArchived.isEmpty)
           Text(
             tr('No matching recorded batches', 'لا توجد دفعات مسجلة مطابقة'),

@@ -157,7 +157,13 @@ class NotificationStore extends ChangeNotifier {
       }
     }
     for (final e in snapshot.events) {
-      if (e.reasonCode == 'idle') continue;
+      if (e.kind == ProcessEventKind.transition &&
+          !const {
+            'processing_complete',
+            'readiness_verified',
+          }.contains(e.reasonCode)) {
+        continue;
+      }
       final key = id('event', e.id);
       if (_suppressed.contains(key)) continue;
       // Remember mirrored fault events even after the rolling alert window expires.
@@ -182,7 +188,9 @@ class NotificationStore extends ChangeNotifier {
       }
       // Only recorded, confirmed sensor-driven actions add sensor notices.
       if (e.kind == ProcessEventKind.automaticAction &&
-          (e.trigger == null || e.result != CommandStatus.executed)) {
+          (e.trigger == null ||
+              e.result != CommandStatus.executed ||
+              e.actuator?.confirmed != ActuatorPosition.on)) {
         continue;
       }
       _rows.putIfAbsent(

@@ -107,75 +107,81 @@ class _NotificationCenterState extends State<NotificationCenter> {
                   if (rows.isEmpty) EcoEmptyState(title: s.noAlerts),
                   for (final n in rows)
                     EcoCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: Icon(switch (n.severity) {
-                              AlertSeverity.critical => Icons.error_outline,
-                              AlertSeverity.warning => Icons.warning_amber,
-                              _ => Icons.info_outline,
-                            }),
-                            title: Text(
-                              simulationLabel(n.code, s),
-                              style: TextStyle(
-                                fontWeight: n.read
-                                    ? FontWeight.normal
-                                    : FontWeight.bold,
-                              ),
-                            ),
-                            subtitle: Text(
-                              '${_severity(n.severity, s)} · ${n.read ? s.notificationRead : s.notificationUnread}\n${DateFormat.yMMMd(s.localeName).add_jm().format(n.time.toLocal())}',
-                            ),
-                            onTap: () {
-                              store.markRead(n.id);
-                              widget.onOpen(n);
-                            },
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      child: ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(switch (n.severity) {
+                          AlertSeverity.critical => Icons.error_outline,
+                          AlertSeverity.warning => Icons.warning_amber,
+                          _ => Icons.info_outline,
+                        }),
+                        title: Text(
+                          simulationLabel(n.code, s),
+                          style: TextStyle(
+                            fontWeight: n.read
+                                ? FontWeight.normal
+                                : FontWeight.bold,
                           ),
-                          if (n.batch != null)
-                            Text(s.labelValue(s.batch, n.batch!)),
-                          if (n.alert)
-                            Text(
-                              '${n.resolvedAt == null ? s.notificationActive : s.notificationResolved} · ${n.acknowledged ? s.acknowledged : s.notificationUnacknowledged}',
+                        ),
+                        subtitle: Text(
+                          [
+                            DateFormat.yMMMd(
+                              s.localeName,
+                            ).add_jm().format(n.time.toLocal()),
+                            if (n.alert)
+                              n.resolvedAt == null
+                                  ? s.notificationActive
+                                  : s.notificationResolved,
+                            if (n.acknowledged) s.acknowledged,
+                          ].join(' · '),
+                        ),
+                        onTap: () {
+                          store.markRead(n.id);
+                          widget.onOpen(n);
+                        },
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              key: ValueKey('open-notification-${n.id}'),
+                              tooltip: s.notificationOpen,
+                              icon: const Icon(Icons.chevron_right),
+                              onPressed: () {
+                                store.markRead(n.id);
+                                widget.onOpen(n);
+                              },
                             ),
-                          Wrap(
-                            spacing: 8,
-                            children: [
-                              TextButton(
-                                onPressed: () => store.markRead(n.id, !n.read),
-                                child: Text(
-                                  n.read
-                                      ? s.notificationMarkUnread
-                                      : s.notificationMarkRead,
+                            PopupMenuButton<String>(
+                              onSelected: (action) {
+                                if (action == 'read') {
+                                  store.markRead(n.id, !n.read);
+                                }
+                                if (action == 'ack') {
+                                  store.acknowledge(n.id);
+                                }
+                              },
+                              itemBuilder: (_) => [
+                                PopupMenuItem(
+                                  value: 'read',
+                                  child: Text(
+                                    n.read
+                                        ? s.notificationMarkUnread
+                                        : s.notificationMarkRead,
+                                  ),
                                 ),
-                              ),
-                              if (n.alert && !n.acknowledged)
-                                TextButton(
-                                  onPressed: () => store.acknowledge(n.id),
-                                  child: Text(s.notificationAcknowledge),
-                                ),
-                              TextButton(
-                                onPressed: () {
-                                  store.markRead(n.id);
-                                  widget.onOpen(n);
-                                },
-                                key: ValueKey('open-notification-${n.id}'),
-                                child: Text(s.notificationOpen),
-                              ),
-                            ],
-                          ),
-                          ExpansionTile(
-                            title: Text(s.notificationEvidence),
-                            children: [
-                              SelectableText('${n.code}\n${n.id}'),
-                              if (n.resolvedAt != null)
-                                Text(
-                                  '${s.notificationResolved}: ${DateFormat.yMMMd(s.localeName).add_jm().format(n.resolvedAt!.toLocal())}',
-                                ),
-                            ],
-                          ),
-                        ],
+                                if (n.alert && !n.acknowledged)
+                                  PopupMenuItem(
+                                    value: 'ack',
+                                    child: Text(s.notificationAcknowledge),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                 ],

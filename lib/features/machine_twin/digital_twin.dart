@@ -127,20 +127,30 @@ class _TwinPanelState extends State<_TwinPanel> {
               ),
               const SizedBox(height: EcoSpace.xs),
             ],
-            Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: widget.expanded ? 1020 : 680,
-                ),
-                child: TwinDiagram(
-                  key: ObjectKey(widget.controller),
-                  state: state,
-                  selected: _selected,
-                  onSelect: _select,
-                ),
-              ),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final width = widget.expanded
+                    ? constraints.maxWidth.clamp(0.0, 1280.0)
+                    : constraints.maxWidth.clamp(0.0, 680.0);
+                return Align(
+                  alignment: Alignment.topCenter,
+                  child: SizedBox(
+                    width: width,
+                    child: InteractiveViewer(
+                      minScale: 1,
+                      maxScale: widget.expanded ? 4 : 1,
+                      child: TwinDiagram(
+                        key: ObjectKey(widget.controller),
+                        state: state,
+                        selected: _selected,
+                        onSelect: _select,
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
+            if (widget.expanded) Text(s.twinPanHint, style: EcoType.caption),
             const SizedBox(height: EcoSpace.xs),
             Wrap(
               spacing: EcoSpace.sm,
@@ -163,7 +173,7 @@ class _TwinPanelState extends State<_TwinPanel> {
               const SizedBox(height: EcoSpace.lg),
               EcoSectionHeader(title: s.twinComponents),
               EcoGrid(
-                minWidth: 220,
+                minWidth: 280,
                 maxColumns: 2,
                 children: [
                   for (final part in TwinComponent.values)

@@ -55,16 +55,11 @@ class DashboardTelemetryHeader extends StatelessWidget {
             spacing: EcoSpace.sm,
             runSpacing: EcoSpace.xs,
             crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                s.labelValue(s.deviceIdLabel, '\u2066$deviceId\u2069'),
-                style: EcoType.card,
-              ),
-              telemetryChip(overview, s),
-            ],
+            children: [telemetryChip(overview, s)],
           ),
           const SizedBox(height: EcoSpace.xxs),
-          if (overview.telemetry != HomeTelemetry.unavailable)
+          if (overview.telemetry != HomeTelemetry.live &&
+              overview.telemetry != HomeTelemetry.unavailable)
             Text(
               s.lastReadingAt(
                 MachinePresentation(s).clock(overview.snapshot.observedAt),
@@ -141,33 +136,6 @@ class HomeDashboard extends StatelessWidget {
             label: Text(s.viewAllProcesses),
           ),
         ),
-        const SizedBox(height: EcoSpace.lg),
-        EcoSectionHeader(title: s.homeReactorConditions),
-        EcoGrid(
-          maxColumns: 2,
-          children: [
-            sensorBuilder('temperature-1', s.temperatureProbe1),
-            sensorBuilder('temperature-2', s.temperatureProbe2),
-            sensorBuilder('moisture', s.moisture),
-            sensorBuilder('ammonia', s.ammoniaSymbol),
-            sensorBuilder('reactor-weight', s.reactorWeight),
-            if (overview.snapshot.capabilities.oxygenInstalled)
-              sensorBuilder('oxygen', s.oxygenSymbol),
-          ],
-        ),
-        if (!overview.snapshot.capabilities.oxygenInstalled)
-          Padding(
-            padding: const EdgeInsetsDirectional.only(
-              top: EcoSpace.xs,
-              start: EcoSpace.xxs,
-            ),
-            child: Text(
-              s.labelValue(s.oxygenSymbol, s.notInstalled),
-              style: EcoType.caption,
-            ),
-          ),
-        const SizedBox(height: EcoSpace.lg),
-        _Activity(overview: overview, labels: labels, onStage: onStage),
         const SizedBox(height: EcoSpace.lg),
         _Attention(overview: overview, labels: labels, warnings: warnings),
       ],
@@ -438,111 +406,6 @@ class _BatchCard extends StatelessWidget {
   }
 }
 
-class _Activity extends StatelessWidget {
-  const _Activity({
-    required this.overview,
-    required this.labels,
-    required this.onStage,
-  });
-  final HomeOverview overview;
-  final MachinePresentation labels;
-  final ValueChanged<Subsystem> onStage;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = labels.strings;
-    final operations = overview.operations;
-    final actuators = overview.activeActuators;
-    final count =
-        overview.running.length +
-        actuators
-            .where((actuator) => actuator.confirmed == ActuatorPosition.on)
-            .length;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        EcoSectionHeader(
-          title: s.currentlyHappening,
-          subtitle: overview.telemetry == HomeTelemetry.live
-              ? s.homeActiveCount(labels.number(count.toDouble(), 0))
-              : s.homeMomentRecorded,
-        ),
-        if (operations.isEmpty && actuators.isEmpty)
-          EcoEmptyState(title: s.homeNoOperations, message: s.homeIdleDetail)
-        else
-          EcoCard(
-            padding: const EdgeInsets.symmetric(horizontal: EcoSpace.sm),
-            child: Column(
-              children: [
-                for (final operation in operations)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(
-                      subsystemIcon(operation.subsystem),
-                      color: EcoColors.forest,
-                    ),
-                    title: Text(
-                      labels.subsystem(operation.subsystem),
-                      style: EcoType.card,
-                    ),
-                    subtitle: Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: EcoStatusChip(
-                        status: operatingStatus(operation.state),
-                        label: simulationLabel(operation.reasonCode ?? '', s),
-                      ),
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => onStage(operation.subsystem),
-                  ),
-                for (final actuator in actuators)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(
-                      actuatorIcon(actuator.kind),
-                      color: EcoColors.forest,
-                    ),
-                    title: Text(
-                      labels.actuator(actuator.kind),
-                      style: EcoType.card,
-                    ),
-                    subtitle: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          s.labelValue(
-                            s.confirmedState,
-                            labels.position(actuator.confirmed),
-                          ),
-                        ),
-                        if (overview.pending(actuator)) ...[
-                          Text(
-                            s.labelValue(
-                              s.requestedState,
-                              labels.position(actuator.commanded),
-                            ),
-                          ),
-                          EcoStatusChip(
-                            status: EcoStatus.waiting,
-                            label: s.pendingConfirmation,
-                          ),
-                        ],
-                        for (final demand in actuator.demands)
-                          Text(
-                            labels.controlReason(demand.reason),
-                            style: EcoType.caption,
-                          ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
-}
-
 typedef _Warning = ({String title, String? detail, EcoStatus status});
 
 List<_Warning> _warnings(HomeOverview overview, MachinePresentation labels) {
@@ -607,7 +470,7 @@ class _Attention extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = labels.strings;
-    final actions = overview.recentActions.toList();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -628,48 +491,6 @@ class _Attention extends StatelessWidget {
                   ),
                   if (warning.detail != null)
                     Text(warning.detail!, style: EcoType.caption),
-                ],
-              ],
-            ),
-          ),
-        const SizedBox(height: EcoSpace.sm),
-        EcoSectionHeader(title: s.homeRecentActions),
-        if (actions.isEmpty)
-          EcoEmptyState(title: s.homeNoActions)
-        else
-          EcoCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (i, event) in actions.indexed) ...[
-                  if (i > 0) const Divider(),
-                  if (event.actuator case final actuator?) ...[
-                    _IconText(
-                      icon: actuatorIcon(actuator.kind),
-                      text: labels.actuator(actuator.kind),
-                    ),
-                    if (event.result == CommandStatus.executed)
-                      Text(
-                        s.labelValue(
-                          s.confirmedState,
-                          labels.position(actuator.confirmed),
-                        ),
-                      ),
-                  ],
-                  if (event.result case final result?)
-                    Text(commandLabel(result, s), style: EcoType.caption),
-                  if (event.reasonCode case final reason?)
-                    Text(simulationLabel(reason, s), style: EcoType.caption),
-                  if (event.actuator case final actuator?)
-                    for (final demand in actuator.demands)
-                      Text(
-                        labels.controlReason(demand.reason),
-                        style: EcoType.caption,
-                      ),
-                  Text(
-                    labels.clock(event.endedAt ?? event.startedAt),
-                    style: EcoType.caption,
-                  ),
                 ],
               ],
             ),

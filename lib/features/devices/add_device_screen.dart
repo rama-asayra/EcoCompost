@@ -140,6 +140,14 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
               null => null,
             },
           };
+    final errorTitle = _storageError
+        ? s.storageUnavailable
+        : switch (_pairingError) {
+            PairingFailure.invalidCode => s.invalidDeviceCodeTitle,
+            PairingFailure.alreadyPaired => s.deviceAlreadyPairedTitle,
+            PairingFailure.timeout => s.pairingTimeout,
+            null => s.wifiSetup,
+          };
     final fields = switch (_step) {
       _PairStep.discovery => _discovery(s),
       _PairStep.confirm => _confirm(s),
@@ -177,7 +185,7 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
             children: [
               _progress(s),
               if (error != null)
-                EcoErrorState(title: s.errorTitle, message: error),
+                EcoErrorState(title: errorTitle, message: error),
               ...fields,
               if (_busy)
                 EcoLoadingState(
@@ -271,6 +279,7 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
     Text(s.composterType, style: EcoType.caption),
     TextFormField(
       key: const ValueKey('pairing-name'),
+      autovalidateMode: AutovalidateMode.onUserInteraction,
       controller: _name,
       maxLength: 60,
       textCapitalization: TextCapitalization.words,

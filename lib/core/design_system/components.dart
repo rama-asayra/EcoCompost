@@ -5,7 +5,7 @@ class EcoCard extends StatelessWidget {
   const EcoCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(EcoSpace.md),
+    this.padding = const EdgeInsets.all(EcoSpace.sm),
   });
   final Widget child;
   final EdgeInsetsGeometry padding;

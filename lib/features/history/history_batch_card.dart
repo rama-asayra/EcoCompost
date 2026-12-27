@@ -3,7 +3,6 @@ import '../../domain/machine_models.dart';
 import '../../l10n/eco_localizations.dart';
 import '../dashboard/machine_presentation.dart';
 import '../dashboard/simulation_labels.dart';
-import '../reactor/reactor_labels.dart';
 import '../reactor/reactor_overview.dart';
 import '../reactor/reactor_trend.dart';
 import 'history_projection.dart';
@@ -44,27 +43,9 @@ class HistoryBatchCard extends StatelessWidget {
       BatchStage.processed => s.processingComplete2,
       BatchStage.discharged => s.discharged,
     };
-    final samples =
-        snapshot.recentSamples.where((v) => v.batchId == batch.id).toList()
-          ..sort((a, b) => a.observedAt.compareTo(b.observedAt));
     final alerts = snapshot.alerts.where((a) => a.batchId == batch.id).toList()
       ..sort((a, b) => a.raisedAt.compareTo(b.raisedAt));
     final trendSnapshot = p.batchSnapshot(batch);
-    String reading(SensorSample sample) => [
-      sample.sensorId,
-      labels.clock(sample.observedAt),
-      sample.value == null
-          ? '${s.unavailable} ${reactorUnit(sample.unit, s)}'
-          : s.formattedReading(
-              labels.number(sample.value!, 2),
-              reactorUnit(sample.unit, s),
-            ),
-      switch (sample.quality) {
-        SampleQuality.measured => s.measuredReading,
-        SampleQuality.simulated => s.simulatedReading,
-        SampleQuality.unavailable => s.unavailable,
-      },
-    ].join(' · ');
     String time(DateTime? at) => at == null ? s.unavailable : labels.clock(at);
     return Card(
       child: ExpansionTile(
@@ -72,7 +53,7 @@ class HistoryBatchCard extends StatelessWidget {
         title: Text(
           '${labels.batchId(batch.id)}${archived ? ' · ${tr('Archived simulation', 'محاكاة مؤرشفة')}' : ''}',
         ),
-        subtitle: Text('$status · ${labels.clock(batch.updatedAt)}'),
+        subtitle: Text(status),
         childrenPadding: const EdgeInsets.all(16),
         expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -106,52 +87,29 @@ class HistoryBatchCard extends StatelessWidget {
             '${s.sawdustTargetActual}: ${labels.grams(batch.sawdustTargetGrams)} / ${labels.grams(batch.sawdustGrams)}',
           ),
           Text('${s.reactorMaturity}: ${labels.maturity(batch)}'),
-          if (snapshot.readiness.isEmpty)
-            Text(
-              tr(
-                'Individual historical maturity criteria were not recorded.',
-                'لم تُسجل معايير النضج الفردية التاريخية.',
-              ),
-            ),
-          for (final item in snapshot.readiness.entries)
-            ListTile(
-              title: Text(switch (item.key) {
-                ReadinessCriterion.processingComplete => s.processingComplete,
-                ReadinessCriterion.verificationEvidence =>
-                  s.reactorExternalEvidence,
-                ReadinessCriterion.sensorsAvailable => s.sensorsAvailable,
-                ReadinessCriterion.temperature => s.temperature,
-                ReadinessCriterion.moisture => s.moisture,
-                ReadinessCriterion.oxygen => s.oxygen,
-                ReadinessCriterion.ammonia => s.ammonia,
-                ReadinessCriterion.actuatorsStopped => s.actuatorsStopped,
-              }),
-              subtitle: Text(switch (item.value) {
-                CriterionStatus.met => s.reactorSatisfied,
-                CriterionStatus.unmet => s.reactorUnsatisfied,
-                CriterionStatus.notMeasured => s.reactorInsufficient,
-              }),
-            ),
           ReactorTrend(
             key: ValueKey(('history-trend', identity)),
             overview: ReactorOverview(trendSnapshot, held: true),
-          ),
-          ExpansionTile(
-            key: PageStorageKey<Object>(('history-readings', identity)),
-            title: Text(
-              '${tr('Recorded readings', 'القراءات المسجلة')} (${labels.number(samples.length.toDouble(), 0)})',
-            ),
-            children: [
-              if (samples.isEmpty) Text(s.noReadingsAvailable),
-              for (final sample in samples) Text(reading(sample)),
-            ],
           ),
           Text(
             tr('Events and faults', 'الأحداث والأعطال'),
             style: Theme.of(context).textTheme.titleMedium,
           ),
           if (p.events(batch).isEmpty) Text(s.unavailable),
-          for (final event in p.events(batch).reversed)
+          for (final event
+              in p
+                  .events(batch)
+                  .reversed
+                  .where(
+                    (e) =>
+                        e.kind == ProcessEventKind.fault ||
+                        e.kind == ProcessEventKind.discharge ||
+                        (e.kind == ProcessEventKind.transition &&
+                            const {
+                              'processing_complete',
+                              'readiness_verified',
+                            }.contains(e.reasonCode)),
+                  ))
             Padding(
               key: ValueKey(('history-event', identity, event.id)),
               padding: const EdgeInsets.symmetric(vertical: 6),
@@ -160,7 +118,6 @@ class HistoryBatchCard extends StatelessWidget {
                 children: [
                   Text(
                     [
-                      event.id,
                       labels.subsystem(event.subsystem),
                       switch (event.kind) {
                         ProcessEventKind.transition => tr(
@@ -188,32 +145,6 @@ class HistoryBatchCard extends StatelessWidget {
                     Text(
                       '${s.outputWeight}: ${labels.grams(event.outputGrams)}',
                     ),
-                  if (event.trigger != null)
-                    Text(
-                      '${tr('Trigger', 'المحفز')}: ${reading(event.trigger!)}',
-                    ),
-                  if (event.threshold != null)
-                    Text(
-                      '${s.reactorThreshold}: ${labels.number(event.threshold!, 2)}${event.trigger == null ? '' : ' ${reactorUnit(event.trigger!.unit, s)}'}',
-                    ),
-                  if (event.actuator case final actuator?) ...[
-                    Text(labels.actuator(actuator.kind)),
-                    Text(
-                      '${s.requestedState}: ${labels.position(actuator.commanded)} · ${time(actuator.commandedAt)}',
-                    ),
-                    Text(
-                      '${s.confirmedState}: ${labels.position(actuator.confirmed)} · ${time(actuator.confirmedAt)}',
-                    ),
-                    for (final demand in actuator.demands)
-                      Text(
-                        [
-                          labels.controlReason(demand.reason),
-                          if (demand.reading != null) reading(demand.reading!),
-                          if (demand.threshold != null)
-                            '${s.reactorThreshold}: ${labels.number(demand.threshold!, 2)}',
-                        ].join(' · '),
-                      ),
-                  ],
                 ],
               ),
             ),
@@ -222,7 +153,6 @@ class HistoryBatchCard extends StatelessWidget {
           for (final alert in alerts)
             Text(
               [
-                alert.id,
                 simulationLabel(alert.code, s),
                 switch (alert.severity) {
                   AlertSeverity.information => tr('Information', 'معلومات'),

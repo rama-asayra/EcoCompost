@@ -105,7 +105,7 @@ void main() {
           await tester.tap(header);
         }
         await tester.pumpAndSettle();
-        expect(find.text(s.reactorExternalEvidence), findsOneWidget);
+        expect(find.text(s.reactorExternalEvidence), findsNothing);
         expect(find.text('verificationEvidence'), findsNothing);
         expect(find.byType(HistoryScreen), findsOneWidget);
         expect(find.text(s.batchRecords), findsOneWidget);

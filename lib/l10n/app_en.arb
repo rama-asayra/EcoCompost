@@ -570,5 +570,14 @@
       }
     }
   },
-  "controlUnsupported": "Unsupported control"
+  "controlUnsupported": "Unsupported control",
+  "twinPanHint": "Pinch to zoom, then drag to explore.",
+  "controlEmptyTesting": "Testing without a processing batch is unavailable. Hardware approval is required.",
+  "controlSensorsHealthy": "Installed sensors available",
+  "invalidDeviceCodeTitle": "Invalid device code",
+  "deviceAlreadyPairedTitle": "Device already paired",
+  "actuatorStatus": "Actuator status",
+  "controlTitle": "Control",
+  "historySummary": "Batch summary",
+  "historyEvidenceNote": "Missing evidence is excluded."
 }
